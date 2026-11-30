@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/matches", label: "Matches" },
   { href: "/investigations", label: "Investigations" },
   { href: "/direct-pilot", label: "Direct Pilot" },
+  { href: "/claude-code", label: "Claude Code" },
 ];
 
 /**

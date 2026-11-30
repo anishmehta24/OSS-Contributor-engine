@@ -88,6 +88,10 @@ Then open `http://localhost:3000` → click **Sign in with GitHub** → land on 
 
 Don't want to run the whole discovery pipeline? Open the **Direct Pilot** tab (`/direct-pilot`), paste a GitHub issue URL (`https://github.com/owner/repo/issues/123`, `owner/repo/issues/123`, or `owner/repo#123`), and hit **Start pilot**. It fetches the issue + repo, runs the same patch → review → push → PR flow, and opens a pull request. Handy for demos and for targeting a specific issue you already have in mind.
 
+### Connect Claude Code — run the daily loop on your own machine
+
+The **Claude Code** tab (`/claude-code`, also linked from the landing page) sets up the [autopilot](autopilot/README.md): scheduled jobs on your machine that run your own Claude Code headless. They answer review comments, fix conflicts and red CI, open a capped number of tested PRs in repos that fit you, follow up on idle PRs, and send a daily digest. The page builds either a prompt to paste into Claude Code or the terminal commands, filled in from your profile (interests) and matches (repos). It works on Windows (Git Bash), macOS and Linux. Unlike the Pilot, the autopilot pushes and comments on its own, within daily caps and per-repo AI-policy rules; `touch data/PAUSE` stops it.
+
 > Notes: the Pilot needs Docker (run locally — it's disabled on free hosted tiers). The Test Runner runs real tests for **Python** projects; for **JS/TS/Go/Rust** it accepts the applied patch with a "tests not run — review the diff" caveat so the flow still reaches a PR.
 
 ## Architecture cheat-sheet
@@ -184,6 +188,8 @@ proj1/
 │   ├── llm/               LiteLLM router + 3-tier fallback
 │   ├── tools/             GitHub client, embedder factory
 │   └── workers/           background hunt worker
+├── autopilot/             scheduled Claude Code jobs for your own machine
+│                          (setup.sh, see autopilot/README.md)
 ├── web/                   Next.js 16 frontend
 │   ├── src/app/           App Router pages (marketing + authed app)
 │   ├── src/components/    UI components (shadcn ui/, page-specific)
