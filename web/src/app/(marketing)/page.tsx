@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { fapi } from "@/lib/api/server";
 import { GitHubIcon } from "@/components/icons";
+import { ClaudeCodeSection } from "@/components/marketing/claude-code-section";
 
 const GITHUB_URL = "https://github.com/anishmehta24/OSS-Contributor-engine";
 
@@ -51,10 +52,18 @@ export default async function LandingPage() {
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-6 pt-16 pb-20 sm:pt-24 sm:pb-24">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-accent/50 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-primary">
-            <GitHubIcon className="h-3.5 w-3.5" />
-            Open source · Multi-agent
-          </span>
+          <Link
+            href="#claude-code"
+            className="group inline-flex max-w-full items-center gap-2 rounded-full border border-primary/30 bg-primary/5 py-1 pr-3 pl-1 text-sm transition-colors hover:bg-primary/10"
+          >
+            <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-primary-foreground">
+              New
+            </span>
+            <span className="truncate text-foreground/80">
+              Connect Claude Code: your daily open-source loop, on autopilot
+            </span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
           <h1 className="mt-6 text-balance text-5xl font-medium leading-[1.03] sm:text-7xl">
             Open-source issues that{" "}
             <span className="italic text-primary">fit your skills</span>.
@@ -62,7 +71,8 @@ export default async function LandingPage() {
           <p className="mx-auto mt-6 max-w-xl text-balance text-lg leading-relaxed text-muted-foreground sm:text-xl">
             Five agents profile your GitHub history, hunt matching issues,
             investigate one end-to-end, and draft a comment you&apos;d feel
-            comfortable posting.
+            comfortable posting. Then connect your own Claude Code to keep the
+            work going while you&apos;re away.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
@@ -71,6 +81,13 @@ export default async function LandingPage() {
             >
               <GitHubIcon className="h-4 w-4" />
               Sign in with GitHub
+            </Link>
+            <Link
+              href="/claude-code"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-primary/40 bg-background px-7 py-3 font-semibold text-primary transition-colors hover:border-primary hover:bg-primary/5 sm:w-auto"
+            >
+              <TerminalSquare className="h-4 w-4" />
+              Connect Claude Code
             </Link>
             <a
               href={GITHUB_URL}
@@ -90,11 +107,11 @@ export default async function LandingPage() {
               See how it works <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
-              href="/claude-code"
+              href="#claude-code"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
             >
               <TerminalSquare className="h-3.5 w-3.5" />
-              Connect Claude Code <ArrowRight className="h-3.5 w-3.5" />
+              What does Connect Claude Code do? <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
@@ -159,6 +176,9 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* Connect Claude Code — right under the hero so it's seen */}
+      <ClaudeCodeSection />
 
       {/* USP — the multi-agent investigation */}
       <section
@@ -308,75 +328,6 @@ export default async function LandingPage() {
                 </p>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Autopilot: the daily loop on the visitor's own machine, through their Claude Code */}
-      <section id="claude-code" className="border-t border-border bg-secondary/40">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 sm:py-24 md:grid-cols-2 lg:gap-16">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-accent/50 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-primary">
-              <TerminalSquare className="h-3.5 w-3.5" />
-              Autopilot
-            </span>
-            <h2 className="mt-6 text-balance text-4xl font-medium leading-[1.05] sm:text-5xl">
-              Then let your
-              <br />
-              Claude Code run it.
-            </h2>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">
-              Connect your own Claude Code and the daily loop runs on your
-              machine: it answers review comments, fixes red CI, opens a few
-              tested PRs in repos that fit you, and sends you a digest.
-            </p>
-            <ul className="mt-7 space-y-3">
-              {[
-                "One prompt or command to set up, filled in from your profile",
-                "Scheduled for you on Windows, macOS and Linux",
-                "Daily caps, AI-policy checks, pause any time",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-3">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                    <Check className="h-3 w-3" strokeWidth={3} />
-                  </span>
-                  <span className="text-muted-foreground">{item}</span>
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/claude-code"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-            >
-              <TerminalSquare className="h-4 w-4" />
-              Connect Claude Code
-            </Link>
-          </div>
-
-          {/* Terminal preview: setup, then the jobs at work */}
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[oklch(0.17_0.008_320)] shadow-[0_28px_80px_-28px_oklch(0.2_0.06_330/0.55)]">
-            <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-              <span className="h-3 w-3 rounded-full bg-white/15" />
-              <span className="h-3 w-3 rounded-full bg-white/15" />
-              <span className="h-3 w-3 rounded-full bg-white/15" />
-              <span className="ml-3 font-mono text-xs text-white/40">
-                ~/OSS-Contributor-engine/autopilot
-              </span>
-            </div>
-            <div className="space-y-1.5 overflow-x-auto p-5 font-mono text-[0.78rem] leading-relaxed text-white/60">
-              <p className="text-white/90">
-                <span className="text-primary">$</span> ./setup.sh --login octocat --prs-per-day 2
-              </p>
-              <p>  ok  git, Python 3.12, gh (octocat), Claude Code</p>
-              <p>  wrote local/config.sh, scheduled 5 jobs</p>
-              <p className="pt-2 text-white/90">
-                <span className="text-primary">$</span> ./watch.sh
-              </p>
-              <p>[08:00] reviews: 1 item needs attention</p>
-              <p>[08:04] <span className="text-white/90">GITHUB&gt;</span> git push, gh pr comment 238</p>
-              <p>[09:00] status: digest written, 2 merged</p>
-              <p>[10:12] contribute: tests pass, opened widgets#241</p>
-            </div>
           </div>
         </div>
       </section>

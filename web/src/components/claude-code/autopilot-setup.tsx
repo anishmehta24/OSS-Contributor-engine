@@ -156,7 +156,7 @@ export function AutopilotSetup({
           {suggestedRepos.length > 0 && (
             <>
               <p className="mb-2 text-xs text-muted-foreground">
-                From your matches. Click to add or remove.
+                From your matches. Click the ones you want.
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {suggestedRepos.map((r) => {

@@ -156,7 +156,9 @@ export default async function ClaudeCodePage() {
         login={profile?.github_login ?? me?.github_login ?? ""}
         interests={interestsFrom(profile)}
         suggestedRepos={repos}
-        preselected={repos.slice(0, 3)}
+        // Not ticked by default: matches are issue-level and can point at small or
+        // quiet repos; the autopilot's own weekly search checks activity first.
+        preselected={[]}
       />
 
       <p className="mt-8 text-sm text-muted-foreground">
