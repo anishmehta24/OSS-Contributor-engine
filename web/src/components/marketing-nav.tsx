@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GitPullRequestArrow } from "lucide-react";
+import { GitPullRequestArrow, TerminalSquare } from "lucide-react";
 import { GitHubIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -19,6 +19,13 @@ export function MarketingNav() {
           OSS Engine
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
+          <Link
+            href="/claude-code"
+            className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+          >
+            <TerminalSquare className="h-4 w-4" />
+            Claude Code
+          </Link>
           <a
             href={GITHUB_URL}
             target="_blank"

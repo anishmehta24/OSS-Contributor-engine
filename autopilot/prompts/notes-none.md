@@ -1,0 +1,1 @@
+You have no notes folder. Where a task says "check your notes", use only what the task tells you about earlier autopilot work. Don't create notes or memory files; the scripts keep their own logs in the data folder.

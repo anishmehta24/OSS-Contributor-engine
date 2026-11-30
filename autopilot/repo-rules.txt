@@ -1,0 +1,33 @@
+# Per-repo rules the scripts enforce: projects whose AI policy or history rules out autonomous work.
+# Add your own rules to local/repo-rules.txt (same columns); both files are read and the strictest value wins.
+# Columns (whitespace separated, note = rest of the line):
+#   pattern   account   replies   new   ping   note
+# pattern: owner/repo, wildcards ok (owner/*). account: login or *.
+# replies: post = handle comments directly, draft = never post/push, put draft replies in needs-you.md
+# new:     yes/no = whether the contribute job may open new issues/PRs/claims here
+# ping:    yes/no = whether the status job may post follow-ups
+# "-" = no restriction from this line. When several lines match, the strictest value wins.
+# To stop everything in a repo for a while, add its owner/repo to data/frozen.txt instead.
+
+# Banned or human-only policies (checked by hand; policies change, so the agent re-reads them every time too)
+CGAL/*                         *  draft  no  no   AI-GUIDELINES (2026-10-31): every commit, PR and message must be by a human
+ibis-project/*                 *  draft  no  no   bans autonomous agent PRs; replies must be the human's own words
+urunc-dev/*                    *  draft  no  no   LLM-written replies banned; PRs only for maintainer-labelled issues after assignment
+BRL-CAD/*                      *  draft  no  no   AGENTS.md: agents must ask before every commit and never push
+CCExtractor/*                  *  draft  no  no   no AI-found fixes without a real sample; mandatory red/yellow/green disclosure
+NVIDIA/garak                   *  draft  no  no   AGENTS.md forbids pure code-agent PRs
+kubeflow/*                     *  draft  -   no   AI policy: no AI responses to maintainer feedback (user words replies)
+narwhals-dev/*                 *  draft  -   -    review replies must be the contributor's own words
+keras-team/*                   *  draft  -   -    review replies must be the contributor's own words
+WasmEdge/*                     *  -      no  no   human-in-the-loop rule; one open PR cap for new contributors; build with LLVM ON first
+astropy/*                      *  -      no  -    auto-closes PRs from new contributors
+sympy/*                        *  -      no  -    new-contributor AI PRs closed
+processing/p5.js               *  -      no  -    no fully-AI contributions
+pydata/xarray                  *  -      no  -    PR text must be the contributor's own words; demands a Claude trailer
+sunpy/*                        *  -      no  -    AI policy
+dask/*                         *  -      no  -    AI PRs must be drafts with all AI text replaced
+bokeh/*                        *  -      no  -    AI-written comments banned
+huggingface/datatrove          *  -      no  -    AGENTS.md: agents may not open issues; triage approval needed
+PyCQA/pycodestyle              *  -      no  -    outside PRs are usually closed
+joomla/*                       *  -      no  -    Generative AI policy
+zulip/*                        *  -      no  -    closes PRs that read as copy-pasted AI output
