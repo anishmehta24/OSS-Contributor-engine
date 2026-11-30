@@ -149,3 +149,13 @@ async def test_local_embedder_close_is_noop():
     await embedder.close()
     # After close, the model should be cleared
     assert embedder._model is None
+
+
+@pytest.mark.unit
+async def test_local_embedder_missing_package_says_how_to_install(monkeypatch):
+    # A None entry in sys.modules makes `import sentence_transformers` raise
+    # ImportError, the same as a venv synced without the local-embeddings extra.
+    monkeypatch.setitem(__import__("sys").modules, "sentence_transformers", None)
+    embedder = LocalEmbedder()
+    with pytest.raises(RuntimeError, match="--extra local-embeddings"):
+        await embedder.embed_one("hello")

@@ -29,7 +29,9 @@ winget install astral-sh.uv
 # 2. Install Node 20+ if you haven't (one-time):
 #    https://nodejs.org/
 
-# 3. Backend deps
+# 3. Backend deps. Includes the local-embeddings extra (torch + sentence-transformers,
+#    about 1 GB) that the default EMBEDDER_BACKEND=local needs. A plain `uv sync`
+#    removes it again; use this or `uv sync --extra dev --extra local-embeddings`.
 uv python install 3.12
 .\run.ps1 install
 

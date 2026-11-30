@@ -57,7 +57,14 @@ class LocalEmbedder:
 
     def _ensure_model(self) -> SentenceTransformer:
         if self._model is None:
-            from sentence_transformers import SentenceTransformer
+            try:
+                from sentence_transformers import SentenceTransformer
+            except ImportError as e:
+                raise RuntimeError(
+                    "EMBEDDER_BACKEND=local needs sentence-transformers, which is not "
+                    "installed. Run `uv sync --extra dev --extra local-embeddings`, "
+                    "or set EMBEDDER_BACKEND=voyage."
+                ) from e
             log.info("local_embedder_loading_model", model=self._model_name)
             self._model = SentenceTransformer(self._model_name)
             log.info(

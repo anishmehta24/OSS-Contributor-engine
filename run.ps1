@@ -50,7 +50,9 @@ function Invoke-Smoke {
 }
 
 switch ($Task) {
-    "install"   { uv sync --extra dev }
+    # local-embeddings: EMBEDDER_BACKEND=local (the default) needs it, and `uv sync`
+    # removes anything not requested, so leaving it out uninstalls it.
+    "install"   { uv sync --extra dev --extra local-embeddings }
     "test"      { uv run pytest }
     "lint"      { uv run ruff check . }
     "fmt"       { uv run ruff format . }
