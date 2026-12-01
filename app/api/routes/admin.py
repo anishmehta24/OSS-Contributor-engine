@@ -5,15 +5,16 @@ an API key or remove them in favor of scheduled jobs (Batch 9).
 """
 from __future__ import annotations
 
-from fastapi import APIRouter
-from sqlalchemy import text
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.agents.hunter.schemas import HunterConfig
 from app.api.dependencies import GHDep, RouterDep, SessionDep, VoyageDep
 from app.api.schemas import DbStats, HuntRequest, HuntResponse
+from app.db.models import User
 from app.telemetry import CostSummary, global_cost
-from app.workers.issue_hunter import hunt
+from app.workers.issue_hunter import config_for_profile, hunt
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -58,6 +59,17 @@ async def trigger_hunt(
         kwargs.setdefault("min_stars", 10)
         kwargs.setdefault("updated_since_days", 60)
     config = HunterConfig(**kwargs)
+    if body.mode == "general" and body.for_login:
+        user = session.execute(
+            select(User).where(User.github_login == body.for_login)
+        ).scalar_one_or_none()
+        if user is None or user.skill is None:
+            raise HTTPException(status_code=404, detail="No profile for that login")
+        config = config_for_profile(
+            list(user.skill.languages or []),
+            list(user.skill.frameworks or []),
+            **kwargs,
+        )
     if body.languages:
         config = config.model_copy(update={"languages": body.languages})
 

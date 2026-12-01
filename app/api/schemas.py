@@ -78,6 +78,9 @@ class HuntRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: HuntMode = "general"
     languages: list[str] | None = None
+    # General mode: aim the hunt at this profiled user's languages and
+    # frameworks (GitHub login).
+    for_login: str | None = None
     max_total_issues: int = Field(default=50, ge=1, le=500)
     enable_difficulty_llm: bool = True
     enable_embeddings: bool = True

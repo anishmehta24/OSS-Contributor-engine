@@ -2,6 +2,7 @@
 
 Usage:
     uv run python -m app.workers hunt                                   # general mode
+    uv run python -m app.workers hunt --for octocat                     # aimed at one profile
     uv run python -m app.workers hunt --languages python,go --max 50
     uv run python -m app.workers hunt --mode gsoc                       # GSoC orgs only
     uv run python -m app.workers hunt --mode gsoc --languages python    # GSoC + lang filter
@@ -15,11 +16,12 @@ import sys
 from app.agents.hunter.schemas import HunterConfig
 from app.core.config import settings
 from app.core.logging import configure_logging
+from app.db.models import User
 from app.db.session import get_session, init_db
 from app.llm import build_router
 from app.tools.embedder import make_embedder
 from app.tools.github import GitHubClient
-from app.workers.issue_hunter import hunt
+from app.workers.issue_hunter import config_for_profile, hunt
 
 
 async def cmd_hunt(args: argparse.Namespace) -> int:
@@ -56,6 +58,22 @@ async def cmd_hunt(args: argparse.Namespace) -> int:
         # since it's used only for downstream language-aware features
         # (it doesn't widen the search here).
         config = HunterConfig(**cfg_kwargs)
+    elif args.for_login:
+        # Aim the hunt at one profiled user's languages and frameworks.
+        with get_session() as session:
+            user = session.query(User).filter_by(github_login=args.for_login).one_or_none()
+            if user is None or user.skill is None:
+                print(f"ERROR: no profile for {args.for_login!r}", file=sys.stderr)
+                return 1
+            config = config_for_profile(
+                list(user.skill.languages or []),
+                list(user.skill.frameworks or []),
+                max_total_issues=args.max,
+            )
+        if languages is not None:
+            config = config.model_copy(update={"languages": languages})
+        print(f"Languages: {', '.join(config.languages)}")
+        print(f"Topics:    {', '.join(config.topics) or '(none)'}")
     else:
         config = HunterConfig(
             mode="general",
@@ -97,6 +115,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="general (cross-GitHub) or gsoc (only GSoC-listed orgs)",
     )
     p_hunt.add_argument("--languages", help="Comma-separated languages (default: built-in set)")
+    p_hunt.add_argument(
+        "--for", dest="for_login", metavar="LOGIN",
+        help="general mode: hunt for this profiled user's languages and frameworks",
+    )
     p_hunt.add_argument("--max", type=int, default=50, help="Max total issues to keep")
     p_hunt.set_defaults(func=cmd_hunt)
 

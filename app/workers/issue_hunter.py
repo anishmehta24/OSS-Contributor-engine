@@ -1,24 +1,23 @@
 """Issue Hunter worker.
 
-Pipeline per run:
-    1. Build search queries from HunterConfig (label × language × recency)
-    2. For each query, fetch up to N issues via GitHub Search API
-    3. Dedupe by issue id
-    4. For each candidate:
-         a) Skip if too old (issue_freshness gate)
-         b) Fetch full issue + parent repo (cached) and compute health
-         c) Skip if repo health < threshold
-         d) Estimate difficulty (heuristic, LLM fallback)
-         e) Generate embedding via Voyage (batched at end)
-         f) Upsert repo, issue, and vector
-    5. Return HuntStats
+General mode (repo-first):
+    1. Search GitHub for repositories in the hunt's languages/topics that
+       are popular (stars), active (recent push), and asking for help
+       (good-first-issues / help-wanted-issues counts)
+    2. Keep the healthy ones (stars, not archived, not a fork)
+    3. Read each repo's open, unassigned beginner issues (core API)
+    4. Skip stale or crowded issues
+    5. Estimate difficulty, persist repo + issue, embed (batched at end)
+
+GSoC mode searches issues scoped to the GSoC orgs (`user:<org>`), then
+fetches each repo and applies the same repo gate.
 
 This is a stand-alone worker — no FastAPI dependency. It runs as a script
-or a scheduled job in later batches.
+or from the admin endpoint.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -30,7 +29,13 @@ from app.agents.hunter.health import (
     is_recent_enough,
     repo_health_score,
 )
-from app.agents.hunter.queries import build_gsoc_queries, build_queries
+from app.agents.hunter.queries import (
+    REPO_ISSUE_LABELS,
+    build_gsoc_queries,
+    build_repo_queries,
+    hunt_languages,
+    hunt_topics,
+)
 from app.agents.hunter.schemas import HunterConfig, HuntStats, IssueCandidate
 from app.db.models import Issue, Repo
 from app.db.vector import insert_vector
@@ -43,6 +48,8 @@ log = structlog.get_logger(__name__)
 
 EMBED_BATCH_SIZE = 32
 REPO_HEALTH_THRESHOLD = 0.30
+# Beginner issues older than this are usually stale even if a bot touched them.
+MAX_ISSUE_AGE_DAYS = 365
 
 
 # ---------------------------------------------------------------------------
@@ -143,16 +150,21 @@ def upsert_issue(
     return existing
 
 
-def candidate_from_search_issue(gh_issue: GHIssue) -> IssueCandidate | None:
-    """Convert a search-result Issue into our internal candidate type.
+def candidate_from_search_issue(
+    gh_issue: GHIssue, repo_full_name: str | None = None,
+) -> IssueCandidate | None:
+    """Convert a GitHub Issue into our internal candidate type.
 
-    Returns None if the issue doesn't have a repo_url we can parse.
+    `repo_full_name` is for issues listed from a known repo; otherwise it
+    comes from the search result's repository_url. Returns None if there's
+    no repo to attach it to.
     """
-    repo = gh_issue.repo_full_name
+    repo = repo_full_name or gh_issue.repo_full_name
     if not repo:
         return None
     return IssueCandidate(
         repo_full_name=repo,
+        comments=gh_issue.comments,
         issue_number=gh_issue.number,
         issue_id=gh_issue.id,
         title=gh_issue.title,
@@ -197,7 +209,150 @@ def _resolve_gsoc_org_logins(session: Session, cfg: HunterConfig) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Search + dedup
+# Repo gate
+# ---------------------------------------------------------------------------
+
+def repo_passes_gate(gh_repo: GHRepo, cfg: HunterConfig) -> bool:
+    """Popular enough and a real project (not an archive or a fork). The
+    health score (which includes recent activity) is checked after upsert."""
+    if gh_repo.archived or gh_repo.fork:
+        return False
+    return gh_repo.stargazers_count >= cfg.min_stars
+
+
+def issue_is_workable(
+    issue: GHIssue, cfg: HunterConfig, *, now: datetime | None = None,
+) -> bool:
+    """Open, recently touched, not ancient, and not a crowded thread."""
+    now = now or datetime.now(UTC)
+
+    def aware(dt: datetime) -> datetime:
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+    if issue.state != "open" or issue.is_pull_request:
+        return False
+    if issue.comments > cfg.max_issue_comments:
+        return False
+    if now - aware(issue.updated_at) > timedelta(days=cfg.updated_since_days):
+        return False
+    return now - aware(issue.created_at) <= timedelta(days=MAX_ISSUE_AGE_DAYS)
+
+
+# ---------------------------------------------------------------------------
+# Profile-driven config
+# ---------------------------------------------------------------------------
+
+def config_for_profile(
+    languages: list[str], frameworks: list[str], **overrides: Any,
+) -> HunterConfig:
+    """A general-mode HunterConfig aimed at one user's stack: their main
+    programming languages, and their frameworks as GitHub topics. Falls
+    back to the default languages when the profile has none worth hunting."""
+    langs = hunt_languages(languages)
+    kwargs: dict[str, Any] = {"mode": "general", "topics": hunt_topics(frameworks)}
+    if langs:
+        kwargs["languages"] = langs
+    kwargs.update(overrides)
+    return HunterConfig(**kwargs)
+
+
+# ---------------------------------------------------------------------------
+# General mode: repos first, then their issues
+# ---------------------------------------------------------------------------
+
+async def discover_repos(
+    gh: GitHubClient, cfg: HunterConfig,
+) -> tuple[list[GHRepo], int]:
+    """Run the repository searches; return gated, deduped repos plus the
+    number of searches run."""
+    queries = build_repo_queries(
+        languages=cfg.languages,
+        topics=cfg.topics,
+        min_stars=cfg.min_stars,
+        pushed_since_days=cfg.repo_pushed_since_days,
+        min_beginner_issues=cfg.min_beginner_issues,
+    )
+    per_query: list[list[GHRepo]] = []
+    for rq in queries:
+        try:
+            result = await gh.search_repos(
+                rq.q, sort=rq.sort, per_page=min(100, cfg.repos_per_query),
+            )
+        except Exception as e:
+            log.warning("repo_search_failed", query=rq.q, error=str(e))
+            per_query.append([])
+            continue
+        per_query.append([r for r in result.items if repo_passes_gate(r, cfg)])
+
+    # Round-robin across the searches so one language or topic can't fill
+    # the whole repo budget with its top results.
+    seen: set[int] = set()
+    repos: list[GHRepo] = []
+    depth = max((len(items) for items in per_query), default=0)
+    for i in range(depth):
+        for items in per_query:
+            if i < len(items) and items[i].id not in seen:
+                seen.add(items[i].id)
+                repos.append(items[i])
+    return repos[: cfg.max_repos], len(queries)
+
+
+async def collect_repo_issues(
+    gh: GitHubClient, gh_repo: GHRepo, cfg: HunterConfig,
+) -> list[IssueCandidate]:
+    """Up to `issues_per_repo` workable beginner issues from one repo:
+    open, unassigned, recently active, not crowded."""
+    out: list[IssueCandidate] = []
+    seen: set[int] = set()
+    for label in REPO_ISSUE_LABELS:
+        if len(out) >= cfg.issues_per_repo:
+            break
+        try:
+            issues = await gh.list_repo_issues(
+                gh_repo.full_name, labels=label, per_page=20,
+            )
+        except Exception as e:
+            log.warning(
+                "repo_issues_failed", repo=gh_repo.full_name, label=label, error=str(e),
+            )
+            continue
+        for issue in issues:
+            if issue.id in seen or not issue_is_workable(issue, cfg):
+                continue
+            cand = candidate_from_search_issue(issue, gh_repo.full_name)
+            if cand is None:
+                continue
+            seen.add(issue.id)
+            out.append(cand)
+            if len(out) >= cfg.issues_per_repo:
+                break
+    return out
+
+
+async def _gather_general(
+    gh: GitHubClient, session: Session, cfg: HunterConfig, stats: HuntStats,
+) -> list[tuple[IssueCandidate, Repo]]:
+    repos, query_count = await discover_repos(gh, cfg)
+    stats.queries_executed = query_count
+    log.info("hunt_repos_discovered", count=len(repos))
+
+    kept: list[tuple[IssueCandidate, Repo]] = []
+    for gh_repo in repos:
+        if len(kept) >= cfg.max_total_issues:
+            break
+        repo_row = upsert_repo(session, gh_repo)
+        if (repo_row.health_score or 0.0) < REPO_HEALTH_THRESHOLD:
+            continue
+        for cand in await collect_repo_issues(gh, gh_repo, cfg):
+            stats.issues_seen += 1
+            kept.append((cand, repo_row))
+            if len(kept) >= cfg.max_total_issues:
+                break
+    return kept
+
+
+# ---------------------------------------------------------------------------
+# GSoC mode: issue search scoped to orgs
 # ---------------------------------------------------------------------------
 
 async def collect_candidates(
@@ -206,25 +361,14 @@ async def collect_candidates(
     *,
     gsoc_org_logins: list[str] | None = None,
 ) -> tuple[list[IssueCandidate], int]:
-    """Run all search queries; return deduped candidates + total query count.
-
-    In GSoC mode, `gsoc_org_logins` drives the search (caller resolves
-    these from the gsoc_orgs table). In general mode it's ignored.
-    """
-    if config.mode == "gsoc":
-        queries = build_gsoc_queries(
-            org_logins=gsoc_org_logins or [],
-            labels=config.labels,
-            updated_since_days=config.updated_since_days,
-            min_stars=config.min_stars,
-        )
-    else:
-        queries = build_queries(
-            languages=config.languages,
-            labels=config.labels,
-            updated_since_days=config.updated_since_days,
-            min_stars=config.min_stars,
-        )
+    """Run the org-scoped issue searches (GSoC mode); return deduped
+    candidates + total query count."""
+    queries = build_gsoc_queries(
+        org_logins=gsoc_org_logins or [],
+        labels=config.labels,
+        updated_since_days=config.updated_since_days,
+        min_stars=config.min_stars,
+    )
 
     seen_ids: set[int] = set()
     candidates: list[IssueCandidate] = []
@@ -254,32 +398,16 @@ async def collect_candidates(
     return candidates, len(queries)
 
 
-# ---------------------------------------------------------------------------
-# Top-level orchestration
-# ---------------------------------------------------------------------------
-
-async def hunt(
-    *,
-    gh: GitHubClient,
-    router,
-    embedder,  # VoyageClient or any object exposing async embed([...])
-    session: Session,
-    config: HunterConfig | None = None,
-) -> HuntStats:
-    cfg = config or HunterConfig()
-    stats = HuntStats(started_at=datetime.now(UTC).replace(tzinfo=None))
-
-    log.info("hunt_starting", config=cfg.model_dump())
-
-    gsoc_org_logins: list[str] = []
-    if cfg.mode == "gsoc":
-        gsoc_org_logins = _resolve_gsoc_org_logins(session, cfg)
-        log.info("hunt_gsoc_mode", org_count=len(gsoc_org_logins))
-        if not gsoc_org_logins:
-            log.warning(
-                "hunt_gsoc_no_orgs_resolved",
-                hint="run `python -m app.db seed-gsoc` and/or `scrape-gsoc`",
-            )
+async def _gather_gsoc(
+    gh: GitHubClient, session: Session, cfg: HunterConfig, stats: HuntStats,
+) -> list[tuple[IssueCandidate, Repo]]:
+    gsoc_org_logins = _resolve_gsoc_org_logins(session, cfg)
+    log.info("hunt_gsoc_mode", org_count=len(gsoc_org_logins))
+    if not gsoc_org_logins:
+        log.warning(
+            "hunt_gsoc_no_orgs_resolved",
+            hint="run `python -m app.db seed-gsoc` and/or `scrape-gsoc`",
+        )
 
     candidates, query_count = await collect_candidates(
         gh, cfg, gsoc_org_logins=gsoc_org_logins
@@ -304,12 +432,37 @@ async def hunt(
                 continue
             repos_by_name[cand.repo_full_name] = gh_repo
         gh_repo = repos_by_name[cand.repo_full_name]
+        if not repo_passes_gate(gh_repo, cfg):
+            continue
 
         repo_row = upsert_repo(session, gh_repo)
         if (repo_row.health_score or 0.0) < REPO_HEALTH_THRESHOLD:
             continue
         kept.append((cand, repo_row))
+    return kept
 
+
+# ---------------------------------------------------------------------------
+# Top-level orchestration
+# ---------------------------------------------------------------------------
+
+async def hunt(
+    *,
+    gh: GitHubClient,
+    router,
+    embedder,  # VoyageClient or any object exposing async embed([...])
+    session: Session,
+    config: HunterConfig | None = None,
+) -> HuntStats:
+    cfg = config or HunterConfig()
+    stats = HuntStats(started_at=datetime.now(UTC).replace(tzinfo=None))
+
+    log.info("hunt_starting", config=cfg.model_dump())
+
+    if cfg.mode == "gsoc":
+        kept = await _gather_gsoc(gh, session, cfg, stats)
+    else:
+        kept = await _gather_general(gh, session, cfg, stats)
     stats.issues_kept = len(kept)
 
     # Difficulty + persist issue
@@ -339,7 +492,7 @@ async def hunt(
             body=cand.body,
             state="open",
             labels=[{"name": lbl} for lbl in cand.labels],
-            comments=0,
+            comments=cand.comments,
             html_url=cand.html_url,
             created_at=cand.issue_created_at,
             updated_at=cand.issue_updated_at,
@@ -352,24 +505,23 @@ async def hunt(
 
     session.commit()
 
-    # Embeddings (batched across all kept issues)
+    # Embeddings, in batches, so one failed batch doesn't lose the rest.
     if cfg.enable_embeddings and persisted_issues:
-        texts = [
-            issue_embed_text(c.title, c.body, c.labels)
-            for _, c in persisted_issues
-        ]
-        try:
-            result = await embedder.embed(texts, input_type="document")
-            for (issue_row, _), vector in zip(
-                persisted_issues, result.embeddings, strict=True
-            ):
-                insert_vector(session, "issues_vec", issue_row.id, vector)
-                stats.embeddings_generated += 1
-            session.commit()
-        except Exception as e:
-            log.warning("embedding_failed", count=len(texts), error=str(e))
-            stats.errors += 1
-            session.rollback()
+        for start in range(0, len(persisted_issues), EMBED_BATCH_SIZE):
+            batch = persisted_issues[start : start + EMBED_BATCH_SIZE]
+            texts = [issue_embed_text(c.title, c.body, c.labels) for _, c in batch]
+            try:
+                result = await embedder.embed(texts, input_type="document")
+                for (issue_row, _), vector in zip(
+                    batch, result.embeddings, strict=True
+                ):
+                    insert_vector(session, "issues_vec", issue_row.id, vector)
+                    stats.embeddings_generated += 1
+                session.commit()
+            except Exception as e:
+                log.warning("embedding_failed", count=len(texts), error=str(e))
+                stats.errors += 1
+                session.rollback()
 
     stats.finished_at = datetime.now(UTC).replace(tzinfo=None)
     log.info(

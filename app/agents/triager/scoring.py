@@ -9,6 +9,7 @@ cosine *distance* in [0, 2]; we convert it to similarity via 1 - d/2.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -23,6 +24,67 @@ def distance_to_similarity(distance: float) -> float:
     """
     sim = 1.0 - (distance / 2.0)
     return max(0.0, min(1.0, sim))
+
+
+VectorMetric = Literal["l2", "cosine"]
+
+# Cosine similarity between a profile summary and an issue's text sits in
+# a narrow band whose position depends on the embedder (MiniLM: about
+# -0.05..0.4; Voyage runs higher). So the band is taken from each ranking's
+# own candidate pool (see `pool_band`) and stretched onto [0, 1].
+BAND_LOW_PERCENTILE = 0.10
+
+# How much of the skill score comes from the repo's language matching the
+# user's; the rest is semantic similarity.
+LANGUAGE_SHARE = 0.35
+
+
+def cosine_from_distance(distance: float, metric: VectorMetric) -> float:
+    """Cosine similarity from a vector-search distance.
+
+    sqlite-vec's vec0 default is L2; for unit vectors (both embedders
+    normalize) L2 squared = 2 - 2*cos. pgvector's `<=>` is cosine
+    distance, 1 - cos.
+    """
+    cos = 1.0 - distance * distance / 2.0 if metric == "l2" else 1.0 - distance
+    return max(-1.0, min(1.0, cos))
+
+
+def pool_band(cosines: Sequence[float]) -> tuple[float, float]:
+    """(low, high) for `semantic_fit`: the pool's 10th percentile and its
+    best similarity."""
+    if not cosines:
+        return (0.0, 1.0)
+    ordered = sorted(cosines)
+    low = ordered[int(BAND_LOW_PERCENTILE * (len(ordered) - 1))]
+    return (low, ordered[-1])
+
+
+def semantic_fit(cos: float, band: tuple[float, float]) -> float:
+    """Where `cos` sits in the pool's band, on [0, 1]."""
+    low, high = band
+    if high - low < 1e-6:
+        return 1.0
+    return round(max(0.0, min(1.0, (cos - low) / (high - low))), 4)
+
+
+def language_fit(repo_language: str | None, user_languages: Sequence[str]) -> float:
+    """1.0 if the repo's main language is one of the user's top three,
+    0.75 if it's elsewhere in their profile, 0.5 when unknown, else 0.15."""
+    if not repo_language:
+        return 0.5
+    ranked = [lang.lower() for lang in user_languages if lang]
+    lang = repo_language.lower()
+    if lang in ranked[:3]:
+        return 1.0
+    if lang in ranked:
+        return 0.75
+    return 0.15
+
+
+def skill_score(semantic: float, language: float) -> float:
+    """Blend semantic similarity with language fit, in [0, 1]."""
+    return round((1.0 - LANGUAGE_SHARE) * semantic + LANGUAGE_SHARE * language, 4)
 
 
 def freshness_score(updated_at: datetime, *, now: datetime | None = None) -> float:

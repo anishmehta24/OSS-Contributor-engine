@@ -403,6 +403,57 @@ class GitHubClient:
             }
         )
 
+    async def search_repos(
+        self,
+        query: str,
+        *,
+        sort: str | None = None,
+        order: str = "desc",
+        per_page: int = 30,
+        page: int = 1,
+    ) -> SearchResult[Repo]:
+        """Repository search. `sort` is stars, forks, help-wanted-issues or
+        updated; None keeps GitHub's best-match order."""
+        params: dict[str, Any] = {"q": query, "per_page": per_page, "page": page}
+        if sort:
+            params["sort"] = sort
+            params["order"] = order
+        data = await self._request(
+            "GET", "/search/repositories", params=params, is_search=True,
+        )
+        return SearchResult[Repo].model_validate(
+            {
+                "total_count": data.get("total_count", 0),
+                "incomplete_results": data.get("incomplete_results", False),
+                "items": data.get("items", []),
+            }
+        )
+
+    async def list_repo_issues(
+        self,
+        full_name: str,
+        *,
+        labels: str | None = None,
+        assignee: str | None = "none",
+        state: str = "open",
+        sort: str = "updated",
+        per_page: int = 30,
+    ) -> list[Issue]:
+        """Open issues of one repo, newest activity first. Uses the core
+        API, not search. Pull requests are dropped (the endpoint returns
+        both). `assignee="none"` keeps only unassigned issues."""
+        params: dict[str, Any] = {
+            "state": state, "sort": sort, "direction": "desc",
+            "per_page": min(100, per_page),
+        }
+        if labels:
+            params["labels"] = labels
+        if assignee:
+            params["assignee"] = assignee
+        data = await self._request("GET", f"/repos/{full_name}/issues", params=params)
+        issues = [Issue.model_validate(i) for i in (data or [])]
+        return [i for i in issues if not i.is_pull_request]
+
     async def get_recent_commits(self, full_name: str, limit: int = 20) -> list[Commit]:
         try:
             data = await self._request(

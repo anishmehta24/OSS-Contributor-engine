@@ -66,7 +66,10 @@ def test_build_gsoc_queries_honors_min_stars_and_recency():
         updated_since_days=90,
     )
     expected_cutoff = (datetime.utcnow() - timedelta(days=90)).date().isoformat()
-    assert "stars:>5" in queries[0]
+    # Issue search has no stars qualifier; the hunter checks stars on the
+    # fetched repo instead.
+    assert "stars:" not in queries[0]
+    assert "no:assignee" in queries[0]
     assert f"updated:>={expected_cutoff}" in queries[0]
 
 
@@ -178,17 +181,6 @@ async def test_collect_candidates_gsoc_with_no_orgs_runs_zero_queries():
     _, query_count = await collect_candidates(gh, cfg, gsoc_org_logins=[])
     assert query_count == 0
     gh.search_issues.assert_not_called()
-
-
-@pytest.mark.unit
-async def test_collect_candidates_general_mode_unchanged():
-    """Regression — general-mode behavior must not depend on gsoc_org_logins."""
-    gh = _CountingGH(items=[])
-    cfg = HunterConfig(mode="general", languages=["python"], labels=["bug"])
-    _, query_count = await collect_candidates(gh, cfg, gsoc_org_logins=["apache"])
-    assert query_count == 1
-    assert "language:python" in gh.queries[0]
-    assert "user:apache" not in gh.queries[0]
 
 
 # ---------------------------------------------------------------------------

@@ -4,9 +4,12 @@ Pipeline:
     1. Fetch user + user_skill (need an embedding for the user's skill text)
     2. Embed the user's skill summary if not already embedded
     3. Vector search in issues_vec for top-K nearest issues
-    4. Hydrate each hit with full issue + repo metadata
-    5. Compute scoring components (skill, health, freshness, difficulty, impact)
-    6. Combine with weights
+    4. Hydrate each hit with full issue + repo metadata, dropping closed
+       issues, archived repos, the user's own repos, and (general mode)
+       repos below MIN_MATCH_STARS
+    5. Compute scoring components (skill = semantic + language fit,
+       health, freshness, difficulty, impact)
+    6. Combine with weights; keep at most MAX_PER_REPO issues per repo
     7. (Optional) LLM batched call to produce 1-line "why it fits" lines
     8. Return RankedMatch list, sorted descending by final_score
 
@@ -15,6 +18,7 @@ The LLM call is optional — without keys, we still rank deterministically.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
 import structlog
 from pydantic import BaseModel, ConfigDict
@@ -26,10 +30,14 @@ from app.agents.triager.schemas import RankedMatch, RankingWeights
 from app.agents.triager.scoring import (
     DifficultyPref,
     combine,
+    cosine_from_distance,
     difficulty_match_score,
-    distance_to_similarity,
     freshness_score,
     impact_score,
+    language_fit,
+    pool_band,
+    semantic_fit,
+    skill_score,
 )
 from app.db.models import Issue, Repo, User, UserSkill
 from app.db.vector import insert_vector, search_similar
@@ -38,9 +46,17 @@ from app.llm import call_llm
 
 log = structlog.get_logger(__name__)
 
-CANDIDATE_POOL_SIZE = 50            # general mode: how many to pull from vec0
+CANDIDATE_POOL_SIZE = 200           # general mode: how many to pull from vec0
 CANDIDATE_POOL_SIZE_GSOC = 250      # gsoc mode: wider pool to survive owner filter
 TOP_N_DEFAULT = 10
+# General mode: repos smaller than this are hidden even if an older hunt
+# stored them. GSoC mode keeps them (some orgs are small research groups).
+MIN_MATCH_STARS = 500
+# So one busy repo can't fill the whole list.
+MAX_PER_REPO = 2
+# Issues with no activity for this long are usually closed or abandoned;
+# the stored state is only as fresh as the last hunt.
+MAX_MATCH_IDLE_DAYS = 120
 
 
 # ---------------------------------------------------------------------------
@@ -225,20 +241,41 @@ async def rank_for_user(
     repos = session.execute(select(Repo).where(Repo.id.in_(repo_ids))).scalars().all()
     repos_by_id = {r.id: r for r in repos}
 
+    metric = "cosine" if session.get_bind().dialect.name == "postgresql" else "l2"
+    cosine_by_id = {h.rowid: cosine_from_distance(h.distance, metric) for h in hits}
+    band = pool_band(list(cosine_by_id.values()))
+    user_languages = list(user.skill.languages or [])
+    own_login = github_login.lower()
+    stale_before = datetime.now(UTC).replace(tzinfo=None) - timedelta(
+        days=MAX_MATCH_IDLE_DAYS
+    )
+
     matches: list[RankedMatch] = []
     for hit in hits:
         issue = issues_by_id.get(hit.rowid)
-        if issue is None:
+        if issue is None or issue.state != "open":
+            continue
+        updated = issue.issue_updated_at
+        if updated.tzinfo is not None:
+            updated = updated.astimezone(UTC).replace(tzinfo=None)
+        if updated < stale_before:
             continue
         repo = repos_by_id.get(issue.repo_id)
-        if repo is None:
+        if repo is None or repo.archived:
             continue
+        owner = repo.full_name.split("/", 1)[0].lower() if repo.full_name else ""
+        if owner == own_login:
+            continue  # the user's own repo isn't an outside contribution
         if gsoc_owner_logins is not None:
-            owner = repo.full_name.split("/", 1)[0].lower() if repo.full_name else ""
             if owner not in gsoc_owner_logins:
                 continue
+        elif repo.stargazers_count < MIN_MATCH_STARS:
+            continue
 
-        skill = distance_to_similarity(hit.distance)
+        skill = skill_score(
+            semantic_fit(cosine_by_id[hit.rowid], band),
+            language_fit(repo.language, user_languages),
+        )
         repo_h = repo.health_score or 0.0
         fresh = freshness_score(issue.issue_updated_at)
         diff = difficulty_match_score(issue.difficulty, difficulty_pref)
@@ -268,7 +305,15 @@ async def rank_for_user(
         ))
 
     matches.sort(key=lambda m: m.final_score, reverse=True)
-    top = matches[:top_n]
+    per_repo: dict[str, int] = {}
+    top: list[RankedMatch] = []
+    for m in matches:
+        if per_repo.get(m.repo_full_name, 0) >= MAX_PER_REPO:
+            continue
+        per_repo[m.repo_full_name] = per_repo.get(m.repo_full_name, 0) + 1
+        top.append(m)
+        if len(top) == top_n:
+            break
 
     if explain and router is not None and top:
         try:

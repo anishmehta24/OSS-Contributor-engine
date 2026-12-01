@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy import text
 
+from app.agents.hunter.queries import hunt_languages, hunt_topics
 from app.agents.hunter.schemas import HunterConfig
 from app.db.session import VEC_DIM
 from app.tools.github.models import (
@@ -22,6 +23,7 @@ from app.tools.github.models import (
 )
 from app.workers.issue_hunter import (
     candidate_from_search_issue,
+    config_for_profile,
     hunt,
     issue_embed_text,
     upsert_issue,
@@ -127,23 +129,54 @@ def test_upsert_issue_creates_with_difficulty(session):
 
 
 # ---------------------------------------------------------------------------
-# End-to-end hunt() with mocks
+# End-to-end hunt() with mocks (general mode: repos first, then issues)
 # ---------------------------------------------------------------------------
 
+def _issue(id_: int, repo_full: str, *, labels=("good first issue",), comments: int = 0,
+           updated_days_ago: int = 1, created_days_ago: int = 5,
+           pull_request: bool = False) -> GHIssue:
+    return GHIssue(
+        id=id_, number=id_, title=f"Issue {id_}", body="Some body", state="open",
+        labels=[IssueLabel(name=name) for name in labels],
+        comments=comments,
+        html_url=f"https://github.com/{repo_full}/issues/{id_}",
+        created_at=NOW - timedelta(days=created_days_ago),
+        updated_at=NOW - timedelta(days=updated_days_ago),
+        repository_url=f"https://api.github.com/repos/{repo_full}",
+        pull_request={"url": "x"} if pull_request else None,
+    )
+
+
 class _FakeGH:
-    def __init__(self, *, issues: list[GHIssue], repos: dict[str, GHRepo]):
-        async def _search(query, *, sort="updated", order="desc", per_page=30, page=1):
-            return SearchResult[GHIssue](
-                total_count=len(issues),
-                incomplete_results=False,
-                items=issues,
+    """search_repos returns `repos_by_query_word` hits for any query that
+    contains the word; list_repo_issues returns `issues[repo][label]`."""
+
+    def __init__(
+        self,
+        *,
+        repos: list[GHRepo],
+        issues: dict[str, dict[str, list[GHIssue]]],
+    ):
+        self.repo_queries: list[tuple[str, str | None]] = []
+        self.issue_calls: list[tuple[str, str | None]] = []
+
+        async def _search_repos(query, *, sort=None, order="desc", per_page=30, page=1):
+            self.repo_queries.append((query, sort))
+            return SearchResult[GHRepo](
+                total_count=len(repos), incomplete_results=False, items=repos[:per_page],
             )
 
-        async def _get_repo(full_name):
-            return repos[full_name]
+        async def _list_repo_issues(full_name, *, labels=None, assignee="none",
+                                    state="open", sort="updated", per_page=30):
+            self.issue_calls.append((full_name, labels))
+            return [
+                i for i in issues.get(full_name, {}).get(labels or "", [])
+                if not i.is_pull_request
+            ]
 
-        self.search_issues = AsyncMock(side_effect=_search)
-        self.get_repo = AsyncMock(side_effect=_get_repo)
+        self.search_repos = AsyncMock(side_effect=_search_repos)
+        self.list_repo_issues = AsyncMock(side_effect=_list_repo_issues)
+        self.search_issues = AsyncMock(side_effect=AssertionError("general mode must not search issues"))
 
 
 class _FakeRouter:
@@ -176,144 +209,168 @@ class _FakeVoyage:
         )
 
 
+def _config(**kw) -> HunterConfig:
+    base = dict(languages=["python"], topics=[], max_total_issues=50)
+    base.update(kw)
+    return HunterConfig(**base)
+
+
 @pytest.mark.unit
 async def test_hunt_end_to_end_persists_issues_and_vectors(session):
-    # Two repos, one issue each — both healthy.
-    issues = [
-        GHIssue(
-            id=1001, number=1, title="Fix typo in README", state="open",
-            labels=[IssueLabel(name="good first issue")],
-            html_url="https://github.com/acme/web/issues/1",
-            created_at=NOW - timedelta(days=2),
-            updated_at=NOW - timedelta(days=1),
-            repository_url="https://api.github.com/repos/acme/web",
-        ),
-        GHIssue(
-            id=2002, number=5, title="Add metrics endpoint", state="open",
-            labels=[IssueLabel(name="help wanted")],
-            html_url="https://github.com/acme/api/issues/5",
-            created_at=NOW - timedelta(days=10),
-            updated_at=NOW - timedelta(days=2),
-            repository_url="https://api.github.com/repos/acme/api",
-        ),
+    repos = [
+        _make_gh_repo(id_=10, full="acme/web", stars=5000, pushed_days_ago=1),
+        _make_gh_repo(id_=11, full="acme/api", stars=1200, pushed_days_ago=3),
     ]
-    repos = {
-        "acme/web": _make_gh_repo(id_=10, full="acme/web", stars=500, pushed_days_ago=1),
-        "acme/api": _make_gh_repo(id_=11, full="acme/api", stars=1200, pushed_days_ago=3),
+    issues = {
+        "acme/web": {"good first issue": [_issue(1001, "acme/web")]},
+        "acme/api": {"help wanted": [_issue(2002, "acme/api", labels=("help wanted",))]},
     }
-
-    gh = _FakeGH(issues=issues, repos=repos)
+    gh = _FakeGH(repos=repos, issues=issues)
     router = _FakeRouter('{"difficulty": "medium", "reason": "x"}')
     voyage = _FakeVoyage()
 
-    # Tight config so we only run 1 query
-    config = HunterConfig(
-        languages=["python"], labels=["good first issue"],
-        updated_since_days=30, max_total_issues=10,
-    )
-
     stats = await hunt(
-        gh=gh, router=router, embedder=voyage,
-        session=session, config=config,
+        gh=gh, router=router, embedder=voyage, session=session, config=_config(),
     )
 
-    assert stats.queries_executed == 1
+    # One language -> a good-first-issues search and a help-wanted search.
+    assert stats.queries_executed == 2
     assert stats.issues_seen == 2
     assert stats.issues_kept == 2
     assert stats.issues_persisted == 2
     assert stats.embeddings_generated == 2
-    # Only the second issue needs the LLM (first one's "good first issue" label is decisive)
-    assert stats.difficulty_calls == 2  # we call estimate_difficulty for both; heuristic short-circuits inside
+    # Only the help-wanted issue needed the LLM; the label decides the other.
+    assert router.call_count == 1
 
-    # Verify rows in DB
-    count_issues = session.execute(text("SELECT COUNT(*) FROM issues")).scalar()
-    count_repos = session.execute(text("SELECT COUNT(*) FROM repos")).scalar()
-    count_vecs = session.execute(text("SELECT COUNT(*) FROM issues_vec")).scalar()
-    assert count_issues == 2
-    assert count_repos == 2
-    assert count_vecs == 2
+    assert session.execute(text("SELECT COUNT(*) FROM issues")).scalar() == 2
+    assert session.execute(text("SELECT COUNT(*) FROM repos")).scalar() == 2
+    assert session.execute(text("SELECT COUNT(*) FROM issues_vec")).scalar() == 2
 
 
 @pytest.mark.unit
-async def test_hunt_skips_unhealthy_repos(session):
-    issues = [
-        GHIssue(
-            id=3003, number=1, title="x", state="open",
-            html_url="https://...", labels=[IssueLabel(name="bug")],
-            created_at=NOW - timedelta(days=1),
-            updated_at=NOW,
-            repository_url="https://api.github.com/repos/dead/repo",
-        ),
-    ]
-    repos = {
-        # Archived → health = 0 → below threshold
-        "dead/repo": _make_gh_repo(id_=99, full="dead/repo", archived=True),
+async def test_hunt_repo_queries_filter_on_stars_activity_and_beginner_issues(session):
+    gh = _FakeGH(repos=[], issues={})
+    await hunt(
+        gh=gh, router=_FakeRouter("{}"), embedder=_FakeVoyage(), session=session,
+        config=_config(languages=["python", "C++"], topics=["fastapi"], min_stars=2000),
+    )
+    queries = [q for q, _ in gh.repo_queries]
+    assert len(queries) == 5  # 2 per language + 1 per topic
+    assert all("stars:>=2000" in q and "pushed:>=" in q and "archived:false" in q
+               for q in queries)
+    assert "good-first-issues:>=3" in queries[0]
+    assert "help-wanted-issues:>=3" in queries[1]
+    assert 'language:"C++"' in queries[2]
+    assert "topic:fastapi" in queries[4]
+    assert [s for _, s in gh.repo_queries][:2] == ["stars", "help-wanted-issues"]
+
+
+@pytest.mark.unit
+async def test_hunt_skips_small_forked_and_archived_repos(session):
+    small = _make_gh_repo(id_=20, full="tiny/repo", stars=40)
+    archived = _make_gh_repo(id_=21, full="dead/repo", stars=9000, archived=True)
+    forked = _make_gh_repo(id_=22, full="fork/repo", stars=9000)
+    forked.fork = True
+    issues = {
+        full: {"good first issue": [_issue(3000 + n, full)]}
+        for n, full in enumerate(["tiny/repo", "dead/repo", "fork/repo"])
     }
-    gh = _FakeGH(issues=issues, repos=repos)
-    router = _FakeRouter('{"difficulty": "easy", "reason": "x"}')
-    voyage = _FakeVoyage()
+    gh = _FakeGH(repos=[small, archived, forked], issues=issues)
     stats = await hunt(
-        gh=gh, router=router, embedder=voyage,
-        session=session,
-        config=HunterConfig(languages=["python"], labels=["bug"]),
+        gh=gh, router=_FakeRouter("{}"), embedder=_FakeVoyage(), session=session,
+        config=_config(),
     )
-    assert stats.issues_seen == 1
-    assert stats.issues_kept == 0
+    assert stats.issues_seen == 0
     assert stats.issues_persisted == 0
-    assert stats.embeddings_generated == 0
+    assert gh.issue_calls == []  # never even listed their issues
 
 
 @pytest.mark.unit
-async def test_hunt_dedupes_issues_across_queries(session):
-    same_issue = GHIssue(
-        id=4004, number=1, title="x", state="open",
-        html_url="https://...", labels=[IssueLabel(name="good first issue")],
-        created_at=NOW, updated_at=NOW,
-        repository_url="https://api.github.com/repos/foo/bar",
-    )
-    gh = _FakeGH(
-        issues=[same_issue],
-        repos={"foo/bar": _make_gh_repo(id_=20, full="foo/bar")},
-    )
-    router = _FakeRouter('{"difficulty": "easy"}')
-    voyage = _FakeVoyage()
-
-    # Multiple queries (cross of 2 langs × 2 labels = 4) — same issue returned each time
-    config = HunterConfig(
-        languages=["python", "go"], labels=["good first issue", "help wanted"],
-        max_total_issues=50,
-    )
+async def test_hunt_skips_pull_requests_crowded_and_stale_issues(session):
+    repo = _make_gh_repo(id_=30, full="acme/lib", stars=3000)
+    issues = {
+        "acme/lib": {
+            "good first issue": [
+                _issue(1, "acme/lib", pull_request=True),
+                _issue(2, "acme/lib", comments=40),
+                _issue(3, "acme/lib", updated_days_ago=90),
+                _issue(4, "acme/lib", created_days_ago=800),
+                _issue(5, "acme/lib"),
+            ],
+        },
+    }
+    gh = _FakeGH(repos=[repo], issues=issues)
     stats = await hunt(
-        gh=gh, router=router, embedder=voyage,
-        session=session, config=config,
+        gh=gh, router=_FakeRouter("{}"), embedder=_FakeVoyage(), session=session,
+        config=_config(),
     )
-    assert stats.queries_executed == 4
-    # Only one unique issue
     assert stats.issues_persisted == 1
+    ids = [r[0] for r in session.execute(text("SELECT id FROM issues")).all()]
+    assert ids == [5]
+
+
+@pytest.mark.unit
+async def test_hunt_caps_issues_per_repo_and_dedupes_across_labels(session):
+    repo = _make_gh_repo(id_=40, full="acme/big", stars=50000)
+    shared = _issue(7, "acme/big", labels=("good first issue", "help wanted"))
+    issues = {
+        "acme/big": {
+            "good first issue": [shared, _issue(8, "acme/big")],
+            "help wanted": [shared, *[_issue(100 + n, "acme/big") for n in range(10)]],
+        },
+    }
+    gh = _FakeGH(repos=[repo], issues=issues)
+    stats = await hunt(
+        gh=gh, router=_FakeRouter("{}"), embedder=_FakeVoyage(), session=session,
+        config=_config(issues_per_repo=4),
+    )
+    assert stats.issues_persisted == 4
+    ids = {r[0] for r in session.execute(text("SELECT id FROM issues")).all()}
+    assert {7, 8} <= ids
 
 
 @pytest.mark.unit
 async def test_hunt_works_with_embeddings_disabled(session):
-    issues = [
-        GHIssue(
-            id=5005, number=1, title="x", state="open",
-            html_url="https://...", labels=[IssueLabel(name="good first issue")],
-            created_at=NOW, updated_at=NOW,
-            repository_url="https://api.github.com/repos/a/b",
-        ),
-    ]
-    repos = {"a/b": _make_gh_repo(id_=30, full="a/b")}
-    gh = _FakeGH(issues=issues, repos=repos)
-    router = _FakeRouter('{"difficulty": "easy"}')
+    repo = _make_gh_repo(id_=50, full="a/b", stars=2000)
+    gh = _FakeGH(repos=[repo], issues={"a/b": {"good first issue": [_issue(5005, "a/b")]}})
     voyage = _FakeVoyage()
-    config = HunterConfig(
-        languages=["python"], labels=["good first issue"],
-        enable_embeddings=False,
-    )
     stats = await hunt(
-        gh=gh, router=router, embedder=voyage,
-        session=session, config=config,
+        gh=gh, router=_FakeRouter("{}"), embedder=voyage, session=session,
+        config=_config(enable_embeddings=False),
     )
     assert stats.issues_persisted == 1
     assert stats.embeddings_generated == 0
     voyage.embed.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# Profile-driven config
+# ---------------------------------------------------------------------------
+
+@pytest.mark.unit
+def test_hunt_languages_drops_markup_and_shell():
+    langs = ["Python", "JavaScript", "CSS", "TypeScript", "Shell", "C++", "HTML", "Java"]
+    assert hunt_languages(langs) == ["Python", "JavaScript", "TypeScript", "C++"]
+
+
+@pytest.mark.unit
+def test_hunt_topics_maps_aliases_and_drops_plumbing():
+    frameworks = ["python-dotenv", "next", "react", "react-dom", "tailwindcss",
+                  "@types/node", "fastapi", "Next"]
+    assert hunt_topics(frameworks) == ["nextjs", "react", "tailwindcss", "fastapi"]
+
+
+@pytest.mark.unit
+def test_config_for_profile_uses_profile_stack():
+    cfg = config_for_profile(["Python", "CSS", "Go"], ["fastapi"], max_total_issues=20)
+    assert cfg.mode == "general"
+    assert cfg.languages == ["Python", "Go"]
+    assert cfg.topics == ["fastapi"]
+    assert cfg.max_total_issues == 20
+    assert cfg.min_stars == 1000
+
+
+@pytest.mark.unit
+def test_config_for_profile_falls_back_to_default_languages():
+    cfg = config_for_profile(["HTML", "CSS"], [])
+    assert cfg.languages == list(HunterConfig().languages)

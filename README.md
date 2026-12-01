@@ -81,7 +81,7 @@ Then open `http://localhost:3000` → click **Sign in with GitHub** → land on 
 1. **Sign in** with GitHub → OAuth callback sets an encrypted session cookie under the Next.js origin.
 2. Land on `/dashboard` — empty profile / matches / investigations / cost cards.
 3. Go to `/profile` → click **Profile me** → the **Skill Profiler** agent reads your top ~12 repos, extracts languages and frameworks from manifests, asks an LLM to infer domains + experience level + write a 2-3 sentence summary. (~30-90s)
-4. Go to `/matches` → ranked candidate issues from the Hunter pool. Toggle **🎓 GSoC** to restrict to orgs that have shipped GSoC projects in the last 3 years. Each card shows a score breakdown (skill / health / freshness / difficulty / impact) and a `why-it-fits` line.
+4. Go to `/matches` → ranked candidate issues from the Hunter pool. Toggle **🎓 GSoC** to restrict to orgs that have shipped GSoC projects in the last 3 years. Each card shows a score breakdown (skill / health / freshness / difficulty / impact) and a `why-it-fits` line. Skill is semantic similarity plus whether the repo's language is one of yours; at most two issues per repo are shown, never from your own repos, and (general mode) never from repos under 500 stars or issues idle for 120+ days.
 5. Click **Investigate** on any match → routes to `/investigations/<id>` with a **live SSE timeline**: data fetch → Issue Analyst → Repo Mapper → History Detective → Synthesizer.
 6. When the run completes, the **markdown report** and a **per-agent cost table** appear inline. Click **Draft pitch** → the Pitch Writer agent produces a tone-guarded comment you can copy-paste straight into the GitHub issue.
 7. Click **Start Autonomous Pilot** → the Pilot Coordinator clones the repo into a Docker sandbox, the **Code Explorer** picks candidate files, and a **Reviewer loop** runs **Patch Writer → Test Runner** (up to N attempts). You review the resulting diff, then **Push** and **Open PR** — all on your own GitHub token.
@@ -104,8 +104,8 @@ The **Claude Code** tab (`/claude-code`, also linked from the landing page) sets
                    └────────┬─────────┘
                             │
                    ┌────────▼─────────┐
-                   │   Issue Hunter   │  cross-GitHub search (general
-                   │   (background)   │  mode) OR gsoc_orgs scoped (gsoc mode)
+                   │   Issue Hunter   │  repo search → beginner issues
+                   │   (background)   │  (general) OR gsoc_orgs scoped (gsoc)
                    └────────┬─────────┘
                             │ populates issues_vec
                             │
@@ -172,9 +172,17 @@ uv run python -m app.db scrape-gsoc --year 2025 --dry-run
 
 # Issue Hunter
 uv run python -m app.workers hunt                              # general mode
+uv run python -m app.workers hunt --for <github-login>         # aimed at one profile
 uv run python -m app.workers hunt --mode gsoc --languages python
 uv run python -m app.workers hunt --max 30                     # cap total issues
 ```
+
+General mode finds **repositories** first: GitHub's repo search filters on
+stars (≥1000), a push in the last 30 days, and at least 3 `good first issue`
+or `help wanted` issues. It then reads each repo's open, unassigned beginner
+issues, skipping ones that are stale or have long threads. `--for <login>`
+uses that profile's main languages (no CSS/HTML/shell) and its frameworks as
+GitHub topics. `POST /admin/hunt` takes the same option as `for_login`.
 
 ## Repo layout
 

@@ -13,11 +13,11 @@ class RankingWeights(BaseModel):
     """Weights applied to each scoring component. Should sum to ~1.0."""
     model_config = ConfigDict(extra="ignore")
 
-    skill_match: float = 0.50      # cosine sim user_skill vs issue
+    skill_match: float = 0.45      # semantic similarity + language fit
     repo_health: float = 0.20
-    freshness: float = 0.15        # how recently the issue was updated
+    freshness: float = 0.10        # how recently the issue was updated
     difficulty_match: float = 0.10
-    impact: float = 0.05           # log(stars) proxy
+    impact: float = 0.15           # log(stars) proxy
 
     def normalized(self) -> RankingWeights:
         total = (

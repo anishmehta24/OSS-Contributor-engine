@@ -339,3 +339,43 @@ async def test_create_pull_request_surfaces_already_exists_as_github_error(
             "upstream/widget", title="t", body="b", head="x:y", base="main",
         )
     assert "already exists" in str(excinfo.value)
+
+
+@pytest.mark.unit
+@respx.mock
+async def test_search_repos_returns_typed_repos(client: GitHubClient):
+    route = respx.get(f"{API}/search/repositories").mock(
+        return_value=httpx.Response(200, json={
+            "total_count": 1, "incomplete_results": False,
+            "items": [{
+                "id": 7, "full_name": "acme/lib", "name": "lib",
+                "html_url": "https://github.com/acme/lib", "stargazers_count": 4200,
+            }],
+        })
+    )
+    result = await client.search_repos("language:python stars:>=1000", sort="stars")
+    assert result.items[0].full_name == "acme/lib"
+    assert result.items[0].stargazers_count == 4200
+    params = route.calls.last.request.url.params
+    assert params["sort"] == "stars"
+    assert params["q"] == "language:python stars:>=1000"
+
+
+@pytest.mark.unit
+@respx.mock
+async def test_list_repo_issues_drops_pull_requests(client: GitHubClient):
+    issue = {
+        "id": 1, "number": 1, "title": "real issue", "state": "open",
+        "html_url": "https://github.com/acme/lib/issues/1",
+        "created_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-20T00:00:00Z",
+    }
+    pr = {**issue, "id": 2, "number": 2, "title": "a PR", "pull_request": {"url": "x"}}
+    route = respx.get(f"{API}/repos/acme/lib/issues").mock(
+        return_value=httpx.Response(200, json=[issue, pr])
+    )
+    issues = await client.list_repo_issues("acme/lib", labels="good first issue")
+    assert [i.number for i in issues] == [1]
+    params = route.calls.last.request.url.params
+    assert params["labels"] == "good first issue"
+    assert params["assignee"] == "none"
+    assert params["state"] == "open"

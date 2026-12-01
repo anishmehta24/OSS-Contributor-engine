@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.agents.hunter.queries import BEGINNER_LABELS, DEFAULT_LANGUAGES
 
@@ -17,16 +17,37 @@ class HunterConfig(BaseModel):
 
     mode: HuntMode = "general"
     languages: list[str] = Field(default_factory=lambda: list(DEFAULT_LANGUAGES))
+    # General mode: GitHub topics (from the user's frameworks) searched on
+    # top of the languages.
+    topics: list[str] = Field(default_factory=list)
+    # GSoC mode searches issues with these labels. General mode reads
+    # REPO_ISSUE_LABELS from each discovered repo instead.
     labels: list[str] = Field(default_factory=lambda: list(BEGINNER_LABELS))
+    # Issues not updated in this many days are skipped.
     updated_since_days: int = 30
-    min_stars: int = 100
+    # Repos below this many stars are skipped. Defaults to 1000 in general
+    # mode and 10 in GSoC mode (some orgs are small research groups).
+    min_stars: int = 1000
     max_issues_per_query: int = 20
     max_total_issues: int = 200
+    # General mode (repo-first discovery).
+    repo_pushed_since_days: int = 30   # repo must have a commit this recent
+    min_beginner_issues: int = 3       # good-first / help-wanted issues the repo has
+    repos_per_query: int = 10
+    max_repos: int = 40
+    issues_per_repo: int = 4
+    max_issue_comments: int = 15       # busier threads are usually claimed
     enable_difficulty_llm: bool = True
     enable_embeddings: bool = True
     # GSoC mode only — how many recent years count as "active" when
     # selecting orgs from the gsoc_orgs table.
     gsoc_recent_years: int = 3
+
+    @model_validator(mode="after")
+    def _gsoc_star_floor(self) -> HunterConfig:
+        if self.mode == "gsoc" and "min_stars" not in self.model_fields_set:
+            self.min_stars = 10
+        return self
 
 
 class IssueCandidate(BaseModel):
@@ -42,6 +63,7 @@ class IssueCandidate(BaseModel):
     html_url: str
     issue_created_at: datetime
     issue_updated_at: datetime
+    comments: int = 0
 
 
 class HuntStats(BaseModel):

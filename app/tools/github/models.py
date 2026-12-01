@@ -66,6 +66,13 @@ class Issue(_GHModel):
     updated_at: datetime
     closed_at: datetime | None = None
     repository_url: str | None = None  # present in search results
+    # Set on items that are really pull requests: the REST issues list
+    # returns PRs too.
+    pull_request: dict | None = None
+
+    @property
+    def is_pull_request(self) -> bool:
+        return self.pull_request is not None
 
     @property
     def repo_full_name(self) -> str | None:

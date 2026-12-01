@@ -277,3 +277,92 @@ def test_attach_why_fits_handles_parse_failure_gracefully(session):
     router = _FakeRouter("not valid json")
     attach_why_fits(router, user_skill_summary="x", matches=matches, session=session)
     assert matches[0].why_it_fits is None  # left unset on failure
+
+
+# ---------------------------------------------------------------------------
+# rank_for_user — filters and diversity
+# ---------------------------------------------------------------------------
+
+def _seed_repo_issues(session, *, repo_id: int, full_name: str, stars: int,
+                      n_issues: int, language: str = "Python",
+                      archived: bool = False, state: str = "open") -> None:
+    repo = Repo(
+        id=repo_id, full_name=full_name, name=full_name.split("/")[1],
+        html_url=f"https://github.com/{full_name}", language=language,
+        stargazers_count=stars, forks_count=50, open_issues_count=10,
+        archived=archived, pushed_at=NOW - timedelta(days=1), health_score=0.8,
+    )
+    session.add(repo)
+    session.flush()
+    for k in range(n_issues):
+        issue = Issue(
+            id=repo_id * 100 + k, repo_id=repo.id, number=k + 1,
+            title=f"{full_name} issue {k}", body="b", state=state,
+            labels=["good first issue"], comments_count=0,
+            html_url=f"https://github.com/{full_name}/issues/{k + 1}",
+            issue_created_at=NOW - timedelta(days=2),
+            issue_updated_at=NOW - timedelta(days=1),
+            difficulty="easy",
+        )
+        session.add(issue)
+        session.flush()
+        insert_vector(session, "issues_vec", issue.id, [0.1] * VEC_DIM)
+    session.commit()
+
+
+@pytest.mark.unit
+async def test_rank_hides_own_small_archived_and_closed(session):
+    _seed_user_with_skill(session)  # login "testuser"
+    _seed_repo_issues(session, repo_id=1, full_name="testuser/mine", stars=9000, n_issues=1)
+    _seed_repo_issues(session, repo_id=2, full_name="tiny/toy", stars=12, n_issues=1)
+    _seed_repo_issues(session, repo_id=3, full_name="old/archive", stars=9000,
+                      n_issues=1, archived=True)
+    _seed_repo_issues(session, repo_id=4, full_name="done/closed", stars=9000,
+                      n_issues=1, state="closed")
+    _seed_repo_issues(session, repo_id=5, full_name="good/project", stars=9000, n_issues=1)
+    matches = await rank_for_user(
+        github_login="testuser", session=session, embedder=_FakeVoyage(), explain=False,
+    )
+    assert [m.repo_full_name for m in matches] == ["good/project"]
+
+
+@pytest.mark.unit
+async def test_rank_keeps_at_most_two_issues_per_repo(session):
+    _seed_user_with_skill(session)
+    _seed_repo_issues(session, repo_id=6, full_name="busy/repo", stars=50000, n_issues=6)
+    _seed_repo_issues(session, repo_id=7, full_name="other/repo", stars=2000, n_issues=1)
+    matches = await rank_for_user(
+        github_login="testuser", session=session, embedder=_FakeVoyage(),
+        top_n=10, explain=False,
+    )
+    names = [m.repo_full_name for m in matches]
+    assert names.count("busy/repo") == 2
+    assert "other/repo" in names
+
+
+@pytest.mark.unit
+async def test_rank_prefers_repos_in_the_users_languages(session):
+    _seed_user_with_skill(session)  # Python, Go
+    _seed_repo_issues(session, repo_id=8, full_name="java/proj", stars=3000,
+                      n_issues=1, language="Java")
+    _seed_repo_issues(session, repo_id=9, full_name="py/proj", stars=3000,
+                      n_issues=1, language="Python")
+    matches = await rank_for_user(
+        github_login="testuser", session=session, embedder=_FakeVoyage(), explain=False,
+    )
+    assert matches[0].repo_full_name == "py/proj"
+    assert matches[0].skill_match > matches[1].skill_match
+
+
+@pytest.mark.unit
+async def test_rank_hides_issues_idle_for_months(session):
+    _seed_user_with_skill(session)
+    _seed_repo_issues(session, repo_id=10, full_name="live/repo", stars=3000, n_issues=1)
+    _seed_repo_issues(session, repo_id=11, full_name="idle/repo", stars=3000, n_issues=1)
+    idle = session.get(Issue, 11 * 100)
+    idle.issue_updated_at = NOW - timedelta(days=200)
+    session.commit()
+    matches = await rank_for_user(
+        github_login="testuser", session=session, embedder=_FakeVoyage(), explain=False,
+    )
+    assert [m.repo_full_name for m in matches] == ["live/repo"]

@@ -8,10 +8,15 @@ import pytest
 from app.agents.triager.schemas import RankingWeights
 from app.agents.triager.scoring import (
     combine,
+    cosine_from_distance,
     difficulty_match_score,
     distance_to_similarity,
     freshness_score,
     impact_score,
+    language_fit,
+    pool_band,
+    semantic_fit,
+    skill_score,
 )
 
 NOW = datetime(2026, 5, 10, tzinfo=UTC)
@@ -170,3 +175,56 @@ def test_default_weights_already_sum_to_one():
         + w.difficulty_match + w.impact
     )
     assert total == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# skill = semantic fit + language fit
+# ---------------------------------------------------------------------------
+
+@pytest.mark.unit
+def test_cosine_from_l2_distance_of_unit_vectors():
+    # Identical unit vectors: L2 0 -> cos 1. Orthogonal: L2 sqrt(2) -> cos 0.
+    assert cosine_from_distance(0.0, "l2") == pytest.approx(1.0)
+    assert cosine_from_distance(2 ** 0.5, "l2") == pytest.approx(0.0)
+
+
+@pytest.mark.unit
+def test_cosine_from_cosine_distance():
+    assert cosine_from_distance(0.25, "cosine") == pytest.approx(0.75)
+
+
+@pytest.mark.unit
+def test_pool_band_uses_low_percentile_and_max():
+    cosines = [i / 100 for i in range(-5, 40)]  # -0.05 .. 0.39
+    low, high = pool_band(cosines)
+    assert low == pytest.approx(-0.01)
+    assert high == pytest.approx(0.39)
+    assert pool_band([]) == (0.0, 1.0)
+
+
+@pytest.mark.unit
+def test_semantic_fit_stretches_and_clamps():
+    band = (0.0, 0.4)
+    assert semantic_fit(-0.2, band) == 0.0
+    assert semantic_fit(0.9, band) == 1.0
+    assert semantic_fit(0.4, band) == 1.0
+    low, high = semantic_fit(0.1, band), semantic_fit(0.3, band)
+    assert 0.0 < low < high < 1.0
+    assert high - low == pytest.approx(0.5)  # a 0.2 cosine gap is half the scale
+    assert semantic_fit(0.3, (0.3, 0.3)) == 1.0  # single-hit pool
+
+
+@pytest.mark.unit
+def test_language_fit_tiers():
+    langs = ["Python", "TypeScript", "Go", "Rust"]
+    assert language_fit("python", langs) == 1.0
+    assert language_fit("Rust", langs) == 0.75
+    assert language_fit("Java", langs) == 0.15
+    assert language_fit(None, langs) == 0.5
+
+
+@pytest.mark.unit
+def test_skill_score_stays_in_range():
+    assert skill_score(1.0, 1.0) == pytest.approx(1.0)
+    assert skill_score(0.0, 0.0) == 0.0
+    assert 0.0 < skill_score(0.5, 1.0) < 1.0
