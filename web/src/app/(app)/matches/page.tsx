@@ -57,7 +57,7 @@ export default async function MatchesPage({
           Matches
         </p>
         <h1 className="mt-3 text-3xl font-medium sm:text-4xl">
-          Ranked by <span className="italic text-primary">skill fit</span> and
+          Ranked by <span className="text-brand">skill fit</span> and
           repo health
         </h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">

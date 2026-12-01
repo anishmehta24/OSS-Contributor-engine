@@ -25,7 +25,7 @@ export default async function DirectPilotPage({
         </p>
         <h1 className="mt-3 text-3xl font-medium sm:text-4xl">
           Point the pilot at{" "}
-          <span className="italic text-primary">any issue</span>
+          <span className="text-brand">any issue</span>
         </h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
           Skip hunting and investigating — paste a GitHub issue URL and the

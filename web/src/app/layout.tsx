@@ -1,27 +1,18 @@
-import type { Metadata } from "next";
-import { Inter, Fraunces, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// Body — Inter (clean, highly readable).
-const inter = Inter({
-  variable: "--font-inter",
+// Geist for everything: body, headings (tight tracking, see globals.css),
+// and Geist Mono for code, numbers and labels.
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
 });
 
-// Headings / display — Fraunces (a classic old-style serif with modern
-// optical sizing). Gives the whole product an editorial, timeless feel.
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-});
-
-// Monospace — JetBrains Mono (code, numbers, metadata).
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -32,6 +23,13 @@ export const metadata: Metadata = {
   },
   description:
     "Multi-agent platform that profiles your GitHub history, hunts matching OSS issues, investigates them end-to-end, and drafts pitch comments.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+  ],
 };
 
 export default function RootLayout({
@@ -45,12 +43,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${fraunces.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${geist.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background font-sans">
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >

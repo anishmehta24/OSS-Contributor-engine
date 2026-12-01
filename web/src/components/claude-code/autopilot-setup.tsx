@@ -364,7 +364,7 @@ function CodeBlock({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border border-white/10 bg-[oklch(0.17_0.008_320)]",
+        "overflow-hidden rounded-lg border border-white/10 bg-[var(--panel)]",
         className,
       )}
     >

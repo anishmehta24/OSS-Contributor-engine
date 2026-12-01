@@ -100,17 +100,19 @@ const GUARDRAILS: { icon: typeof Gauge; title: string; body: React.ReactNode }[]
  */
 export function ClaudeCodeSection() {
   return (
-    <section id="claude-code" className="scroll-mt-14 border-t border-border bg-secondary/40">
-      <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+    <section id="claude-code" className="relative scroll-mt-24 overflow-hidden border-t border-border">
+      <div aria-hidden className="bg-glow pointer-events-none absolute inset-x-0 top-0 h-[600px] opacity-70" />
+      <div className="relative mx-auto max-w-6xl px-6 py-24 sm:py-32">
         {/* What it is */}
-        <div className="grid items-center gap-12 md:grid-cols-2 lg:gap-16">
+        <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 lg:gap-16">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-primary">
-              <TerminalSquare className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+              <TerminalSquare className="h-3.5 w-3.5 text-primary" />
               New · Connect Claude Code
             </span>
-            <h2 className="mt-6 text-balance text-4xl font-medium leading-[1.05] sm:text-5xl">
-              Let your own Claude Code run the daily loop.
+            <h2 className="mt-6 text-balance text-4xl leading-[1.05] font-semibold sm:text-5xl">
+              Let <span className="text-brand">your own Claude Code</span> run
+              the daily loop.
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
               Finding a good issue is only the start. After that comes the
@@ -128,7 +130,7 @@ export function ClaudeCodeSection() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/claude-code"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-[0_8px_24px_-8px_var(--glow)] transition-colors hover:bg-primary/90"
               >
                 <TerminalSquare className="h-4 w-4" />
                 Connect Claude Code
@@ -145,7 +147,7 @@ export function ClaudeCodeSection() {
           </div>
 
           {/* Terminal preview: setup, then the jobs at work */}
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[oklch(0.17_0.008_320)] shadow-[0_28px_80px_-28px_oklch(0.2_0.06_330/0.55)]">
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--panel)] shadow-[0_40px_100px_-40px_rgb(0_0_0/0.7)]">
             <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
               <span className="h-3 w-3 rounded-full bg-white/15" />
               <span className="h-3 w-3 rounded-full bg-white/15" />
@@ -172,22 +174,18 @@ export function ClaudeCodeSection() {
         </div>
 
         {/* What runs, and when */}
-        <div className="mt-20">
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground">
-            What runs, and when
-          </p>
+        <div className="mt-24">
+          <p className="eyebrow">What runs, and when</p>
           <div className="mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
             {JOBS.map(({ icon: Icon, when, title, body }) => (
               <div key={title} className="bg-card p-6">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="h-5 w-5" />
-                  </span>
+                  <Icon className="h-5 w-5 text-primary" />
                   <span className="text-right font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted-foreground">
                     {when}
                   </span>
                 </div>
-                <h3 className="mt-5 text-lg font-medium">{title}</h3>
+                <h3 className="mt-5 font-medium">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
               </div>
             ))}
@@ -198,15 +196,13 @@ export function ClaudeCodeSection() {
         </div>
 
         {/* Setup + guardrails */}
-        <div className="mt-16 grid gap-6 lg:grid-cols-5">
-          <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 lg:col-span-2">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground">
-              Set up in three steps
-            </p>
+        <div className="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-5">
+          <div className="surface rounded-2xl p-6 sm:p-7 lg:col-span-2">
+            <p className="eyebrow">Set up in three steps</p>
             <ol className="mt-6 space-y-6">
               {STEPS.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-mono text-sm font-semibold text-primary-foreground">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-medium text-primary">
                     {i + 1}
                   </span>
                   <div>
@@ -223,16 +219,12 @@ export function ClaudeCodeSection() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 lg:col-span-3">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground">
-              Guardrails built in
-            </p>
+          <div className="surface rounded-2xl p-6 sm:p-7 lg:col-span-3">
+            <p className="eyebrow">Guardrails built in</p>
             <ul className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
               {GUARDRAILS.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex gap-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="h-4 w-4" />
-                  </span>
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div>
                     <h3 className="text-sm font-medium">{title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
@@ -244,21 +236,17 @@ export function ClaudeCodeSection() {
         </div>
 
         {/* How it differs from the engine */}
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card p-6 sm:p-7">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground">
-              The engine · in your browser
-            </p>
+        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="surface rounded-2xl p-6 sm:p-7">
+            <p className="eyebrow">The engine · in your browser</p>
             <p className="mt-3 leading-relaxed text-muted-foreground">
               Finds and ranks issues, investigates one, and drafts a comment.
               The Pilot writes a patch and opens a PR after you review the
               diff. <span className="text-foreground">You drive each step.</span>
             </p>
           </div>
-          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-7">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
-              Connect Claude Code · on your machine
-            </p>
+          <div className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-6 sm:p-7">
+            <p className="eyebrow !text-primary">Connect Claude Code · on your machine</p>
             <p className="mt-3 leading-relaxed text-muted-foreground">
               Runs on a schedule and posts as you, within the caps, without
               asking each time.{" "}
