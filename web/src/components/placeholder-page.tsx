@@ -26,7 +26,7 @@ export function PlaceholderPage({
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <Card className="border-border/60">
         <CardHeader className="space-y-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
             <Construction className="size-5" />
           </div>
           <div className="flex items-center gap-2">

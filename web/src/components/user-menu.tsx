@@ -38,7 +38,7 @@ export function UserMenu({ me }: { me: Me }) {
         }
       >
         <Avatar className="size-8">
-          <AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">
+          <AvatarFallback className="bg-brand/15 text-brand text-xs font-semibold">
             {initials(me)}
           </AvatarFallback>
         </Avatar>

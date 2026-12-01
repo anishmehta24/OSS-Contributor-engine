@@ -40,7 +40,7 @@ export default async function PitchesPage() {
       {withPitch.length === 0 ? (
         <Card className="border-border/60">
           <CardHeader className="space-y-3 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <MessageSquare className="size-6" />
             </div>
             <CardTitle className="text-2xl">No pitches yet</CardTitle>
@@ -82,7 +82,7 @@ function PitchRow({ r }: { r: InvestigationRow }) {
     .slice(0, 240);
 
   return (
-    <Card className="border-border/60 transition-colors hover:border-primary/40">
+    <Card className="border-border/60 transition-colors hover:border-brand/40">
       <CardContent className="space-y-2 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <div className="flex items-baseline gap-2 min-w-0">

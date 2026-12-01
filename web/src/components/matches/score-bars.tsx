@@ -39,10 +39,10 @@ export function ScoreBars({ match }: { match: Match }) {
                   className={cn(
                     "h-full rounded-full transition-all",
                     pct >= 70
-                      ? "bg-primary"
+                      ? "bg-brand"
                       : pct >= 40
-                        ? "bg-primary/60"
-                        : "bg-primary/30",
+                        ? "bg-brand/60"
+                        : "bg-brand/30",
                   )}
                   style={{ width: `${pct}%` }}
                 />

@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { AUTOPILOT_DOCS } from "@/lib/autopilot";
 import { ButtonLink } from "@/components/button-link";
 import { Panel, PanelBar } from "@/components/panel";
+import { SectionBar } from "@/components/marketing/section-bar";
 
 const JOBS = [
   {
@@ -70,146 +71,119 @@ const GUARDRAILS: { title: string; body: React.ReactNode }[] = [
   },
 ];
 
-const ENGINE_VS_AUTOPILOT = [
-  {
-    title: "The engine, in your browser",
-    body: "Finds and ranks issues, investigates one, and drafts a comment. The Pilot writes a patch and opens a PR after you review the diff. You drive each step.",
-  },
-  {
-    title: "Connect Claude Code, on your machine",
-    body: "Runs on a schedule and posts as you, within the caps, without asking each time. Use it for the steady upkeep, and the engine to choose what to work on.",
-  },
-];
+/** A cell in a hairline grid: the grid's 1px gap shows through as the rule. */
+const CELL = "bg-background px-5 py-8 sm:px-8";
+
+/** Setup, then the jobs at work: a sample of the live log. */
+export function ClaudeCodeTerminal() {
+  return (
+    <Panel>
+      <PanelBar className="text-xs text-panel-faint">~/OSS-Contributor-engine/autopilot</PanelBar>
+      <div className="space-y-1.5 overflow-x-auto p-5 text-code">
+        <p className="text-panel-foreground">
+          <span className="text-brand">$</span> ./setup.sh --login octocat --prs-per-day 2
+        </p>
+        <p>  ok  git, Python 3.12, gh (octocat), Claude Code</p>
+        <p>  wrote local/config.sh, scheduled 5 jobs</p>
+        <p className="pt-2 text-panel-foreground">
+          <span className="text-brand">$</span> ./watch.sh
+        </p>
+        <p>[08:00] reviews: 1 item needs attention</p>
+        <p>[08:04] <span className="text-panel-foreground">GITHUB&gt;</span> git push, gh pr comment 238</p>
+        <p>[09:00] status: digest written, 2 merged</p>
+        <p>[10:12] contribute: tests pass, opened widgets#241</p>
+      </div>
+    </Panel>
+  );
+}
 
 /**
  * Landing-page section for Connect Claude Code (the autopilot in autopilot/):
- * what it is, what runs when, how setup works, its guardrails, and how it
- * differs from the engine. Plain lists; the setup itself is on /claude-code.
+ * what it is, what runs when, how setup works and its guardrails, each under
+ * its own ruled bar. Plain lists; the setup itself is on /claude-code.
  */
 export function ClaudeCodeSection() {
   return (
-    <section id="claude-code" className="scroll-mt-20 border-t border-border">
-      <div className="mx-auto max-w-5xl px-6 py-20">
-        {/* What it is */}
-        <div className="grid grid-cols-1 items-start gap-12 md:grid-cols-2">
-          <div>
-            <h2 className="eyebrow">Connect Claude Code</h2>
-            <p className="mt-6 text-3xl leading-heading font-semibold text-balance">
-              Let your own Claude Code run the daily loop.
-            </p>
-            <p className="mt-5 leading-relaxed text-muted-foreground">
-              Finding a good issue is only the start. After that comes the
-              daily work: answering reviews, fixing red CI, resolving
-              conflicts, nudging PRs nobody has looked at, and finding the next
-              issue. Connect Claude Code sets up a few scheduled jobs on your
-              machine that run your own Claude Code in the background and do
-              that work as your GitHub account.
-            </p>
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Nothing runs on our servers. The jobs use your GitHub login and
-              your Claude Code plan, and this site never sees your token.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <ButtonLink href="/claude-code">Set it up</ButtonLink>
-              <a
-                href={AUTOPILOT_DOCS}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Read the docs <ArrowRight className="size-3.5" />
-              </a>
-            </div>
+    <section id="claude-code" className="scroll-mt-14">
+      <SectionBar index="03" label="Connect Claude Code" />
+
+      {/* What it is */}
+      <div className="grid grid-cols-1 gap-10 px-5 py-16 sm:px-8 sm:py-20 md:grid-cols-2">
+        <div>
+          <p className="text-3xl leading-heading font-medium text-balance sm:text-4xl">
+            Let your own Claude Code run the daily loop.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <ButtonLink href="/claude-code">Set it up</ButtonLink>
+            <a
+              href={AUTOPILOT_DOCS}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Read the docs <ArrowRight className="size-3.5" />
+            </a>
           </div>
-
-          {/* Setup, then the jobs at work */}
-          <Panel>
-            <PanelBar className="text-xs text-panel-faint">~/OSS-Contributor-engine/autopilot</PanelBar>
-            <div className="space-y-1.5 overflow-x-auto p-5 text-code">
-              <p className="text-panel-foreground">
-                <span className="text-primary">$</span> ./setup.sh --login octocat --prs-per-day 2
-              </p>
-              <p>  ok  git, Python 3.12, gh (octocat), Claude Code</p>
-              <p>  wrote local/config.sh, scheduled 5 jobs</p>
-              <p className="pt-2 text-panel-foreground">
-                <span className="text-primary">$</span> ./watch.sh
-              </p>
-              <p>[08:00] reviews: 1 item needs attention</p>
-              <p>[08:04] <span className="text-panel-foreground">GITHUB&gt;</span> git push, gh pr comment 238</p>
-              <p>[09:00] status: digest written, 2 merged</p>
-              <p>[10:12] contribute: tests pass, opened widgets#241</p>
-            </div>
-          </Panel>
         </div>
-
-        {/* What runs, and when */}
-        <div className="mt-20">
-          <h3 className="eyebrow">What runs, and when</h3>
-          <dl className="mt-6 divide-y divide-border border-y border-border">
-            {JOBS.map(({ when, title, body }) => (
-              <div key={title} className="gap-6 py-5 sm:flex">
-                <dt className="font-mono text-xs text-muted-foreground sm:w-40 sm:shrink-0 sm:pt-0.5">
-                  {when}
-                </dt>
-                <dd className="mt-1 sm:mt-0">
-                  <p className="font-medium">{title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Default times. Every time and cap is a setting you can change.
+        <div>
+          <p className="leading-relaxed text-muted-foreground">
+            Finding a good issue is only the start. After that comes the daily
+            work: answering reviews, fixing red CI, resolving conflicts,
+            nudging PRs nobody has looked at, and finding the next issue.
+            Connect Claude Code sets up a few scheduled jobs on your machine
+            that run your own Claude Code in the background and do that work
+            as your GitHub account.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Nothing runs on our servers. The jobs use your GitHub login and
+            your Claude Code plan, and this site never sees your token.
           </p>
         </div>
-
-        {/* Setup + guardrails */}
-        <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <h3 className="eyebrow">Set up in three steps</h3>
-            <ol className="mt-6 space-y-6">
-              {STEPS.map(({ title, body }, i) => (
-                <li key={title} className="flex gap-4">
-                  <span className="font-mono text-xs leading-6 text-muted-foreground">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <p className="font-medium">{title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-              Windows (Git Bash), macOS and Linux. The jobs are scheduled with
-              Task Scheduler or cron, so they keep going with the terminal
-              closed.
-            </p>
-          </div>
-
-          <div className="lg:col-span-3">
-            <h3 className="eyebrow">Guardrails built in</h3>
-            <ul className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
-              {GUARDRAILS.map(({ title, body }) => (
-                <li key={title}>
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* How it differs from the engine */}
-        <div className="mt-20 grid grid-cols-1 gap-8 border-t border-border pt-10 md:grid-cols-2">
-          {ENGINE_VS_AUTOPILOT.map(({ title, body }) => (
-            <div key={title}>
-              <p className="font-medium">{title}</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-            </div>
-          ))}
-        </div>
       </div>
+
+      {/* What runs, and when */}
+      <SectionBar as="h3" index="03.1" label="What runs, and when" />
+      <dl className="divide-y divide-border">
+        {JOBS.map(({ when, title, body }) => (
+          <div key={title} className="gap-6 px-5 py-5 sm:flex sm:px-8">
+            <dt className="font-mono text-xs text-muted-foreground sm:w-40 sm:shrink-0 sm:pt-0.5">{when}</dt>
+            <dd className="mt-1 max-w-2xl sm:mt-0">
+              <p className="font-medium">{title}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="border-t border-border px-5 py-4 text-sm text-muted-foreground sm:px-8">
+        Default times. Every time and cap is a setting you can change.
+      </p>
+
+      {/* Setup */}
+      <SectionBar as="h3" index="03.2" label="Set up in three steps" />
+      <ol className="grid grid-cols-1 gap-px bg-border md:grid-cols-3">
+        {STEPS.map(({ title, body }, i) => (
+          <li key={title} className={CELL}>
+            <span className="eyebrow">{String(i + 1).padStart(2, "0")}</span>
+            <p className="mt-3 font-medium">{title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="border-t border-border px-5 py-4 text-sm leading-relaxed text-muted-foreground sm:px-8">
+        Windows (Git Bash), macOS and Linux. The jobs are scheduled with Task
+        Scheduler or cron, so they keep going with the terminal closed.
+      </p>
+
+      {/* Guardrails */}
+      <SectionBar as="h3" index="03.3" label="Guardrails built in" />
+      <ul className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+        {GUARDRAILS.map(({ title, body }) => (
+          <li key={title} className={CELL}>
+            <p className="text-sm font-medium">{title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

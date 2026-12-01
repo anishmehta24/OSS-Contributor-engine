@@ -17,7 +17,7 @@ export async function InvestigationsPreviewCard() {
         </p>
         <Link
           href="/investigations"
-          className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           View all →
         </Link>
@@ -42,8 +42,8 @@ export async function InvestigationsPreviewCard() {
 
 const STATUS_META = {
   queued: { Icon: Loader2, className: "text-muted-foreground" },
-  running: { Icon: Loader2, className: "text-primary animate-spin" },
-  completed: { Icon: CheckCircle2, className: "text-primary" },
+  running: { Icon: Loader2, className: "text-brand animate-spin" },
+  completed: { Icon: CheckCircle2, className: "text-brand" },
   failed: { Icon: XCircle, className: "text-destructive" },
 } as const;
 
@@ -59,7 +59,7 @@ function InvestigationRowItem({ r }: { r: InvestigationRow }) {
         className="group flex items-center gap-3 py-3"
       >
         <meta.Icon className={`size-4 shrink-0 ${meta.className}`} />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium transition-colors group-hover:text-primary">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium transition-colors group-hover:text-brand">
           {title}
         </span>
         <span className="shrink-0 font-mono text-2xs uppercase tracking-wide text-muted-foreground">

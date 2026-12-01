@@ -107,7 +107,7 @@ export default async function ClaudeCodePage() {
         {JOBS.map(({ icon: Icon, when, title, body }) => (
           <div key={title} className="bg-card p-5">
             <div className="flex items-center justify-between">
-              <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand/10 text-brand">
                 <Icon className="size-4.5" />
               </span>
               <span className="eyebrow">
@@ -123,7 +123,7 @@ export default async function ClaudeCodePage() {
       <ul className="mt-6 space-y-2.5 rounded-xl border border-border bg-muted/30 p-5 text-sm leading-relaxed text-muted-foreground">
         {RULES.map(([key, r]) => (
           <li key={key} className="flex gap-3">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
             <span>{r}</span>
           </li>
         ))}
@@ -136,14 +136,14 @@ export default async function ClaudeCodePage() {
             <>Filled in from your profile{repos.length > 0 ? " and matches" : ""}.</>
           ) : me ? (
             <>
-              <Link href="/profile" className="font-medium text-primary hover:underline">
+              <Link href="/profile" className="font-medium text-brand hover:underline">
                 Build your profile
               </Link>{" "}
               to fill these in.
             </>
           ) : (
             <>
-              <Link href="/signin" className="font-medium text-primary hover:underline">
+              <Link href="/signin" className="font-medium text-brand hover:underline">
                 Sign in
               </Link>{" "}
               to fill these in from your profile and matches.
@@ -167,7 +167,7 @@ export default async function ClaudeCodePage() {
           href={AUTOPILOT_DOCS}
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-primary hover:underline"
+          className="font-medium text-brand hover:underline"
         >
           the autopilot README
         </a>

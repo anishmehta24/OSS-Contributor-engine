@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The OSS Engine mark: a merge glyph (two branches meeting) on a violet
+ * The OSS Engine mark: a merge glyph (two branches meeting) on a blue
  * tile. The same drawing is the favicon (src/app/icon.svg), so the tab and
  * the nav match. The tile is the .logo-tile class in globals.css, so its
  * colors live with the other tokens and several marks on one page don't

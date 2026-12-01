@@ -42,12 +42,12 @@ export function PilotReview({ investigationId, pilot }: Props) {
   const testSummary = acceptedAttempt?.test_result?.summary ?? "";
 
   return (
-    <Card className="border-primary/30">
+    <Card className="border-brand/30">
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <Sparkles className="size-4 text-primary" />
+              <Sparkles className="size-4 text-brand" />
               Autonomous pilot result
               <Badge
                 variant="outline"

@@ -73,7 +73,7 @@ export default async function MatchesPage({
         <FilterBar filters={filters} />
         {mode === "gsoc" && (
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <GraduationCap className="size-3.5 text-primary" />
+            <GraduationCap className="size-3.5 text-brand" />
             Filtered to orgs that have shipped GSoC projects in the last 3
             years.
           </p>
@@ -152,7 +152,7 @@ function NoProfileEmpty() {
   return (
     <Card className="border-border">
       <CardHeader className="space-y-3 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
           <Sparkles className="size-6" />
         </div>
         <CardTitle className="text-2xl">No profile yet</CardTitle>

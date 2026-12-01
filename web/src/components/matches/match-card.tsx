@@ -25,7 +25,7 @@ export function MatchCard({
   const fit = Math.round(match.final_score * 100);
 
   return (
-    <article className="rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
+    <article className="rounded-xl border border-border bg-card transition-colors hover:border-brand/40">
       <div className="flex flex-col gap-5 p-5 sm:flex-row">
         {/* Left rail — rank + the fit score as the hero number */}
         <div className="flex shrink-0 flex-row items-center gap-4 sm:w-20 sm:flex-col sm:items-center sm:gap-1 sm:border-r sm:border-border sm:pr-5 sm:text-center">
@@ -33,7 +33,7 @@ export function MatchCard({
             #{rank}
           </span>
           <div className="flex items-baseline gap-1 sm:flex-col sm:items-center sm:gap-0">
-            <span className="font-heading text-4xl font-medium leading-none tabular-nums text-primary">
+            <span className="font-heading text-4xl font-medium leading-none tabular-nums text-brand">
               {fit}
             </span>
             <span className="font-mono text-3xs uppercase tracking-wide text-muted-foreground">
@@ -50,7 +50,7 @@ export function MatchCard({
                 href={match.html_url}
                 target="_blank"
                 rel="noreferrer"
-                className="group inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+                className="group inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-brand"
               >
                 <span className="truncate">{match.repo_full_name}</span>
                 <span>#{match.issue_number}</span>
@@ -76,7 +76,7 @@ export function MatchCard({
           </div>
 
           {match.why_it_fits && (
-            <blockquote className="mt-3 border-l-2 border-primary/40 pl-3 text-sm italic text-muted-foreground">
+            <blockquote className="mt-3 border-l-2 border-brand/40 pl-3 text-sm italic text-muted-foreground">
               {match.why_it_fits}
             </blockquote>
           )}

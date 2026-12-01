@@ -67,7 +67,7 @@ export function PilotLauncher({ investigationId, firstTime = true }: Props) {
     <Card className="border-border/60 border-dashed">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Rocket className="size-4 text-primary" />
+          <Rocket className="size-4 text-brand" />
           {firstTime ? "Try an autonomous fix" : "Try again"}
         </CardTitle>
         <CardDescription className="text-sm">

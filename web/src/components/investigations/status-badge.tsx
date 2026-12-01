@@ -14,7 +14,7 @@ const META: Record<
   running: {
     Icon: Loader2,
     label: "running",
-    cls: "bg-primary/15 text-primary border-primary/30",
+    cls: "bg-brand/15 text-brand border-brand/30",
   },
   completed: {
     Icon: CheckCircle2,

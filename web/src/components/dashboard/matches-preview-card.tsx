@@ -22,7 +22,7 @@ export async function MatchesPreviewCard() {
         </p>
         <Link
           href="/matches"
-          className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           View all →
         </Link>
@@ -58,7 +58,7 @@ function MatchRow({ m, rank }: { m: RankedMatch; rank: number }) {
           href={m.html_url}
           target="_blank"
           rel="noreferrer"
-          className="text-sm font-medium transition-colors hover:text-primary"
+          className="text-sm font-medium transition-colors hover:text-brand"
         >
           {m.repo_full_name}
           <span className="text-muted-foreground">#{m.issue_number}</span>
@@ -74,7 +74,7 @@ function MatchRow({ m, rank }: { m: RankedMatch; rank: number }) {
             ? `${(m.stargazers_count / 1000).toFixed(1)}k`
             : m.stargazers_count}
         </span>
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary">
+        <span className="rounded-full bg-brand/10 px-2 py-0.5 font-mono text-xs font-medium text-brand">
           {m.final_score.toFixed(2)}
         </span>
       </div>

@@ -12,14 +12,23 @@ const LINKS = [
 
 const LINK_CLASS = "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
-/** Top bar for public pages: logo, a few links, sign in. */
+/**
+ * Top bar for public pages: logo and a two-line mono tag, a few links, sign
+ * in. Its content lines up with the content inside the page frame.
+ */
 export function MarketingNav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-        <Link href="/" aria-label="OSS Engine home">
-          <Logo />
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-border bg-background px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div className="flex items-center gap-4">
+          <Link href="/" aria-label="OSS Engine home">
+            <Logo />
+          </Link>
+          <p className="hidden border-l border-border pl-4 lg:block">
+            <span className="eyebrow block text-foreground">Issue finder</span>
+            <span className="eyebrow block">For open-source contributors</span>
+          </p>
+        </div>
 
         <div className="flex items-center gap-6">
           <nav className="hidden items-center gap-6 md:flex">
@@ -37,7 +46,7 @@ export function MarketingNav() {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <ButtonLink href="/signin" variant="outline" size="md">
+            <ButtonLink href="/signin" size="md">
               Sign in
             </ButtonLink>
           </div>

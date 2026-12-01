@@ -118,7 +118,7 @@ function PushStage({ investigationId, pilot }: Props) {
   return (
     <div className="rounded-md border border-border/60 bg-muted/20 p-4 space-y-3">
       <div className="flex items-start gap-3">
-        <Upload className="size-4 text-primary mt-0.5" />
+        <Upload className="size-4 text-brand mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium">
             Approve &amp; push to your fork
@@ -279,7 +279,7 @@ function DoneStage({ pilot }: { pilot: PilotRun }) {
           href={pilot.pr_url ?? "#"}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-brand hover:underline"
         >
           <GitPullRequestArrow className="size-3.5" />
           PR #{pilot.pr_number ?? "?"} on upstream

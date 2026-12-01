@@ -81,7 +81,7 @@ export function PilotProgress({
     <Card className="border-border/60">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Loader2 className="size-4 text-primary animate-spin" />
+          <Loader2 className="size-4 text-brand animate-spin" />
           Autonomous pilot {pilot.status}
         </CardTitle>
       </CardHeader>
@@ -92,7 +92,7 @@ export function PilotProgress({
               {s.done ? (
                 <CheckCircle2 className="size-4 text-success" />
               ) : (
-                <Loader2 className="size-4 text-primary animate-spin" />
+                <Loader2 className="size-4 text-brand animate-spin" />
               )}
               <span className={s.done ? "text-foreground" : "text-muted-foreground"}>
                 {s.label}

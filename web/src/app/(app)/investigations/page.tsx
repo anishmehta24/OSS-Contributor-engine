@@ -92,7 +92,7 @@ export default async function InvestigationsListPage({
 }
 
 const RAIL: Record<string, string> = {
-  running: "bg-primary",
+  running: "bg-brand",
   completed: "bg-success",
   failed: "bg-destructive",
   queued: "bg-muted-foreground/40",
@@ -115,7 +115,7 @@ function InvestigationRowCard({ r }: { r: InvestigationRow }) {
         <div className="flex items-baseline gap-2">
           <Link
             href={`/investigations/${r.id}`}
-            className="truncate font-heading text-base font-medium transition-colors after:absolute after:inset-0 group-hover:text-primary"
+            className="truncate font-heading text-base font-medium transition-colors after:absolute after:inset-0 group-hover:text-brand"
           >
             {title}
           </Link>
@@ -144,7 +144,7 @@ function InvestigationRowCard({ r }: { r: InvestigationRow }) {
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <StatusBadge status={r.status} />
-        <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+        <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
       </div>
     </div>
   );
@@ -178,7 +178,7 @@ function EmptyState({
   return (
     <Card className="border-border">
       <CardHeader className="space-y-3 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
           <Search className="size-6" />
         </div>
         <CardTitle className="text-2xl">No investigations yet</CardTitle>

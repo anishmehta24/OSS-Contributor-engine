@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Profile" };
 
 const EXPERIENCE_STYLE = {
   junior: "bg-info/15 text-info border-info/30",
-  mid: "bg-primary/15 text-primary border-primary/30",
+  mid: "bg-brand/15 text-brand border-brand/30",
   senior: "bg-warning/15 text-warning border-warning/30",
 } as const;
 
@@ -42,7 +42,7 @@ export default async function ProfilePage() {
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <Card className="border-border/60">
           <CardHeader className="space-y-3 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <Brain className="size-6" />
             </div>
             <CardTitle className="text-2xl">No profile yet</CardTitle>
@@ -107,10 +107,10 @@ export default async function ProfilePage() {
 
       {/* Summary */}
       {profile.summary && (
-        <Card className="mb-6 border-border/60 bg-gradient-to-br from-primary/5 via-background to-background">
+        <Card className="mb-6 border-border/60 bg-gradient-to-br from-brand/5 via-background to-background">
           <CardContent className="flex gap-4 py-6">
             <Quote
-              className="size-5 shrink-0 text-primary/60 mt-0.5"
+              className="size-5 shrink-0 text-brand/60 mt-0.5"
               aria-hidden
             />
             <p className="text-base leading-relaxed text-foreground/90">

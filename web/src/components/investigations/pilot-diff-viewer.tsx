@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const ROW_CLASSES: Record<string, string> = {
   "+": "bg-diff-add/10 text-diff-add",
   "-": "bg-diff-del/10 text-diff-del",
-  "@": "bg-primary/10 text-primary/80 font-semibold",
+  "@": "bg-brand/10 text-brand/80 font-semibold",
   "diff": "text-muted-foreground font-semibold",
   "---": "text-muted-foreground/80",
   "+++": "text-muted-foreground/80",

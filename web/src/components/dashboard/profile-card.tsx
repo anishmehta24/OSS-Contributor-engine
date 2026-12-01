@@ -16,7 +16,7 @@ export async function ProfileCard() {
         </p>
         <Link
           href="/profile"
-          className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           {profile ? "Manage" : "Start"} →
         </Link>

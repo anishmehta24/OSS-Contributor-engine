@@ -94,7 +94,7 @@ function Metric({
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={`mt-0.5 font-mono tabular-nums ${
-          primary ? "text-lg font-semibold text-primary" : "text-foreground"
+          primary ? "text-lg font-semibold text-brand" : "text-foreground"
         }`}
       >
         {value}

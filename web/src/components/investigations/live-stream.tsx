@@ -218,7 +218,7 @@ export function LiveStream({ investigationId }: { investigationId: string }) {
         {done ? (
           <CheckCircle2 className="size-4 text-success" />
         ) : (
-          <Loader2 className="size-4 animate-spin text-primary" />
+          <Loader2 className="size-4 animate-spin text-brand" />
         )}
         {done ? "Stream finished. Refreshing…" : "Streaming agent progress…"}
       </div>
@@ -239,7 +239,7 @@ export function LiveStream({ investigationId }: { investigationId: string }) {
             <span
               className={cn(
                 "absolute -left-4.5 top-0.5 flex size-4 items-center justify-center rounded-full ring-4 ring-background",
-                item.status === "active" && "text-primary",
+                item.status === "active" && "text-brand",
                 item.status === "done" && "text-success",
                 item.status === "error" && "text-destructive",
                 item.status === "pending" && "text-muted-foreground",

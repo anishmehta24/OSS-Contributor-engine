@@ -7,8 +7,8 @@ const buttonLinkVariants = cva(
   {
     variants: {
       variant: {
-        /** The one accent-colored action in a view. */
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+        /** The main action: the inverse of the page, light on dark. */
+        primary: "bg-primary text-primary-foreground hover:bg-primary/85",
         outline: "border border-border text-foreground hover:bg-muted",
       },
       size: {
