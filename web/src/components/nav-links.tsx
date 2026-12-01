@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { Led } from "@/components/board";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -12,27 +13,30 @@ const LINKS = [
   { href: "/claude-code", label: "Claude Code" },
 ];
 
+function useActive() {
+  const pathname = usePathname();
+  return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+}
+
 /**
- * Horizontal navigation list. Client-side because we need `usePathname()` to
- * highlight the active section.
+ * The sections as keys in a recessed track. The current one is raised and
+ * lit. Client-side because it needs `usePathname()`.
  */
 export function NavLinks({ className }: { className?: string }) {
-  const pathname = usePathname();
-
+  const isActive = useActive();
   return (
-    <ul className={cn("flex items-center gap-1", className)}>
+    <ul className={cn("keys", className)}>
       {LINKS.map(({ href, label }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        const active = isActive(href);
         return (
           <li key={href}>
             <Link
               href={href}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                active && "text-foreground bg-muted",
-              )}
+              aria-current={active ? "page" : undefined}
+              data-active={active || undefined}
+              className="key px-3 py-1"
             >
+              {active && <Led className="size-1.5" />}
               {label}
             </Link>
           </li>
@@ -42,29 +46,24 @@ export function NavLinks({ className }: { className?: string }) {
   );
 }
 
-/** Same data, vertical layout — used inside the mobile Sheet. */
-export function NavLinksVertical({
-  onNavigate,
-}: {
-  onNavigate?: () => void;
-}) {
-  const pathname = usePathname();
+/** Same keys, stacked: used inside the mobile Sheet. */
+export function NavLinksVertical({ onNavigate }: { onNavigate?: () => void }) {
+  const isActive = useActive();
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="keys flex w-full flex-col items-stretch">
       {LINKS.map(({ href, label }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        const active = isActive(href);
         return (
           <li key={href}>
             <Link
               href={href}
               onClick={onNavigate}
-              className={cn(
-                "block rounded-md px-3 py-2 text-base font-medium transition-colors",
-                "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                active && "text-foreground bg-muted",
-              )}
+              aria-current={active ? "page" : undefined}
+              data-active={active || undefined}
+              className="key flex justify-between py-2 text-base"
             >
               {label}
+              {active && <Led className="size-1.5" />}
             </Link>
           </li>
         );

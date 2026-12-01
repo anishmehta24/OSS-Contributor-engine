@@ -38,7 +38,7 @@ export function FilterBar({ filters }: { filters: Filters }) {
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div className="space-y-1.5">
-        <Label htmlFor="difficulty" className="text-xs uppercase tracking-wide text-muted-foreground">
+        <Label htmlFor="difficulty" className="eyebrow text-2xs">
           Difficulty
         </Label>
         <Select
@@ -59,7 +59,7 @@ export function FilterBar({ filters }: { filters: Filters }) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="top" className="text-xs uppercase tracking-wide text-muted-foreground">
+        <Label htmlFor="top" className="eyebrow text-2xs">
           Show top
         </Label>
         <Select

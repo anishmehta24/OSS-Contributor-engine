@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import { EmptyModule } from "@/components/board";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -26,34 +27,26 @@ export default function RootError({
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="max-w-lg space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-          <AlertTriangle className="size-6" />
-        </div>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Something broke
-        </h1>
-        <p className="text-muted-foreground">
-          The page hit an unexpected error. Try again, or head back to the
-          dashboard.
-        </p>
-        {error.message && (
-          <pre className="mx-auto max-w-md overflow-auto rounded-md bg-muted px-3 py-2 text-left text-xs font-mono whitespace-pre-wrap">
-            {error.message.slice(0, 500)}
-          </pre>
-        )}
-        {error.digest && (
-          <p className="text-xs text-muted-foreground font-mono">
-            digest: {error.digest}
-          </p>
-        )}
-        <div className="flex justify-center gap-2 pt-2">
+      <EmptyModule
+        as="h1"
+        icon={AlertTriangle}
+        title="Something broke"
+        className="w-full max-w-lg"
+        action={
           <Button onClick={reset}>
             <RotateCcw className="mr-2 size-4" />
             Try again
           </Button>
-        </div>
-      </div>
+        }
+      >
+        <p>The page hit an unexpected error. Try again, or head back to the dashboard.</p>
+        {error.message && (
+          <pre className="panel mt-4 max-h-48 overflow-auto rounded-md bg-panel px-3 py-2 text-left font-mono text-xs whitespace-pre-wrap text-panel-foreground">
+            {error.message.slice(0, 500)}
+          </pre>
+        )}
+        {error.digest && <p className="mt-3 font-mono text-xs">digest: {error.digest}</p>}
+      </EmptyModule>
     </div>
   );
 }

@@ -11,39 +11,38 @@ import { REPO_URL } from "@/lib/site";
 /**
  * Top navigation for authenticated pages.
  *
- * Server component — the user data is fetched in the parent layout and
- * passed in. The interactive bits (active link, dropdown, sheet) live in
- * client child components.
+ * Server component: the user data is fetched in the parent layout and
+ * passed in. The interactive bits (active key, dropdown, sheet) live in
+ * client child components. Below lg the sections move into the sheet.
  */
 export function AppNav({ me }: { me: Me }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Brand */}
-        <div className="flex items-center gap-6">
-          <Link href="/dashboard" aria-label="OSS Engine dashboard">
-            <Logo />
-          </Link>
-          {/* Desktop nav */}
-          <NavLinks className="hidden md:flex" />
-        </div>
+    <header className="sticky top-0 z-40 bg-background">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <Link href="/dashboard" aria-label="OSS Engine dashboard" className="justify-self-start">
+          <Logo />
+        </Link>
 
-        {/* Right side */}
-        <div className="flex items-center gap-1">
+        {/* The sections, in a track pressed into the top edge. */}
+        <nav aria-label="Sections" className="hidden self-start lg:block">
+          <NavLinks className="rounded-t-none rounded-b-xl px-1.5 pt-1 pb-1.5" />
+        </nav>
+
+        <div className="flex items-center gap-1 justify-self-end">
           <a
             href={REPO_URL}
             target="_blank"
             rel="noreferrer"
             title="View source on GitHub"
-            className="hidden size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground sm:grid"
+            className="hidden size-9 place-items-center rounded-md text-muted-foreground transition-colors duration-200 ease-in-out hover:text-foreground sm:grid"
           >
             <GitHubIcon className="size-4.5" />
           </a>
           <ThemeToggle />
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <UserMenu me={me} />
           </div>
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <MobileNav me={me} />
           </div>
         </div>

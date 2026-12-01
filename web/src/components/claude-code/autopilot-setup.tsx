@@ -4,6 +4,7 @@ import * as React from "react";
 import { Bot, Check, Copy, Plus, TerminalSquare, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { ModuleHead } from "@/components/board";
 import { Panel, PanelBar } from "@/components/panel";
 import {
   PREREQS,
@@ -250,8 +251,7 @@ export function AutopilotSetup({
 
 const labelClass =
   "eyebrow mb-2 block";
-const inputClass =
-  "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-invalid:border-destructive";
+const inputClass = "field aria-invalid:border-destructive";
 
 function Step({
   n,
@@ -265,15 +265,11 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-      <div className="mb-5 flex items-baseline gap-3">
-        <span className="font-mono text-sm text-muted-foreground">
-          {String(n).padStart(2, "0")}
-        </span>
-        <div>
-          <h2 className="text-xl font-medium">{title}</h2>
-          {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
-        </div>
+    <section className="module p-5 sm:p-6">
+      <ModuleHead off>{String(n).padStart(2, "0")}</ModuleHead>
+      <div className="mt-5 mb-5">
+        <h2 className="display-caps text-2xl leading-none">{title}</h2>
+        {hint && <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>}
       </div>
       {children}
     </section>
@@ -316,20 +312,16 @@ function Segmented({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-1"
+      className="keys flex-wrap"
     >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
+          data-active={value === o.value || undefined}
           onClick={() => onChange(o.value)}
-          className={cn(
-            "inline-flex min-w-9 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            value === o.value
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
+          className="key min-w-9 justify-center gap-1.5"
         >
           {o.icon}
           {o.label}

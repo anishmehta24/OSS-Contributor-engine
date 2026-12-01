@@ -10,7 +10,7 @@ import {
   Microscope,
   XCircle,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Led, ModuleHead, type Tone } from "@/components/board";
 
 type StreamEvent =
   | { type: "queued"; repo?: string; issue_number?: number }
@@ -213,52 +213,31 @@ export function LiveStream({ investigationId }: { investigationId: string }) {
   }, [investigationId, router]);
 
   return (
-    <div className="rounded-lg border border-border/60 bg-muted/10 p-5">
-      <div className="mb-4 flex items-center gap-2 text-sm font-medium">
-        {done ? (
-          <CheckCircle2 className="size-4 text-success" />
-        ) : (
-          <Loader2 className="size-4 animate-spin text-brand" />
-        )}
+    <div className="module p-5">
+      <ModuleHead tone={done ? "success" : "signal"} pulse={!done}>
+        <Microscope /> Agents
+      </ModuleHead>
+      <p className="mt-4 font-mono text-xs text-muted-foreground">
         {done ? "Stream finished. Refreshing…" : "Streaming agent progress…"}
-      </div>
+      </p>
 
-      <ol className="relative space-y-3 pl-6">
+      <ol className="relative mt-4 space-y-3 pl-6">
         {/* connector line */}
-        <span
-          className="pointer-events-none absolute left-2 top-1.5 bottom-1.5 w-px bg-border"
-          aria-hidden
-        />
-        {items.length === 0 && (
-          <li className="text-sm text-muted-foreground italic">
-            Waiting for first event…
-          </li>
-        )}
+        <span className="pointer-events-none absolute top-1.5 bottom-1.5 left-[0.2rem] w-px bg-trace" aria-hidden />
+        {items.length === 0 && <li className="text-sm text-muted-foreground italic">Waiting for first event…</li>}
         {items.map((item) => (
           <li key={item.id} className="relative">
-            <span
-              className={cn(
-                "absolute -left-4.5 top-0.5 flex size-4 items-center justify-center rounded-full ring-4 ring-background",
-                item.status === "active" && "text-brand",
-                item.status === "done" && "text-success",
-                item.status === "error" && "text-destructive",
-                item.status === "pending" && "text-muted-foreground",
-              )}
-            >
-              <item.Icon
-                className={cn(
-                  "size-3.5",
-                  item.status === "active" && "animate-spin",
-                )}
-              />
-            </span>
+            <Led
+              tone={ITEM_TONE[item.status]}
+              pulse={item.status === "active"}
+              className="absolute top-1.5 -left-6"
+            />
             <div className="text-sm">
-              <div className="font-medium">{item.label}</div>
-              {item.detail && (
-                <div className="text-xs text-muted-foreground mt-0.5">
-                  {item.detail}
-                </div>
-              )}
+              <div className="flex items-center gap-1.5 font-medium">
+                <item.Icon className="size-3.5 text-muted-foreground" />
+                {item.label}
+              </div>
+              {item.detail && <div className="mt-0.5 text-xs text-muted-foreground">{item.detail}</div>}
             </div>
           </li>
         ))}
@@ -266,6 +245,14 @@ export function LiveStream({ investigationId }: { investigationId: string }) {
     </div>
   );
 }
+
+/** Each step's light: working orange, done green, failed red, waiting off. */
+const ITEM_TONE: Record<TimelineItem["status"], Tone> = {
+  active: "signal",
+  done: "success",
+  error: "danger",
+  pending: "off",
+};
 
 function agentLabel(agent: string): string {
   // Convert snake_case to title case.

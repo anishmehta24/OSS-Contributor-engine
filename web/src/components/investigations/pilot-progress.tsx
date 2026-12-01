@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { Led } from "@/components/board";
 import type { PilotRun } from "@/lib/api/types";
 import {
   Card,
@@ -80,20 +80,16 @@ export function PilotProgress({
   return (
     <Card className="border-border/60">
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
-          <Loader2 className="size-4 text-brand animate-spin" />
+        <CardTitle className="flex items-center gap-2.5 text-base">
+          <Led pulse />
           Autonomous pilot {pilot.status}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <ol className="space-y-2 text-sm">
           {stages.map((s, i) => (
-            <li key={i} className="flex items-center gap-2">
-              {s.done ? (
-                <CheckCircle2 className="size-4 text-success" />
-              ) : (
-                <Loader2 className="size-4 text-brand animate-spin" />
-              )}
+            <li key={i} className="flex items-center gap-2.5">
+              <Led tone={s.done ? "success" : "signal"} pulse={!s.done} />
               <span className={s.done ? "text-foreground" : "text-muted-foreground"}>
                 {s.label}
               </span>

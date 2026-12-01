@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ReportMarkdown } from "@/components/investigations/report-markdown";
+import { Ticket } from "@/components/board";
 
 type Props = {
   investigationId: string;
@@ -107,7 +108,7 @@ export function PitchDrafter({ investigationId, initialPitch }: Props) {
   return (
     <Card className="border-border/60">
       <CardContent className="space-y-4 p-5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {tags.map((t) => (
               <Badge key={t} variant="secondary" className="font-normal">
@@ -135,17 +136,19 @@ export function PitchDrafter({ investigationId, initialPitch }: Props) {
           </div>
         </div>
 
-        {/* Preview */}
-        <div className="rounded-md border border-border/60 bg-background/50 p-4">
-          <ReportMarkdown markdown={pitch.comment_md} />
-        </div>
+        {/* Preview: the comment, printed. */}
+        <Ticket>
+          <div className="pb-4">
+            <ReportMarkdown markdown={pitch.comment_md} paper />
+          </div>
+        </Ticket>
 
         {/* Raw markdown (for paste) */}
         <details className="group">
-          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors">
+          <summary className="cursor-pointer text-xs text-muted-foreground transition-colors duration-200 ease-in-out hover:text-foreground">
             Show raw markdown
           </summary>
-          <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-muted px-3 py-2 text-xs font-mono whitespace-pre-wrap">
+          <pre className="panel mt-2 max-h-72 overflow-auto rounded-md bg-panel px-3 py-2 font-mono text-xs whitespace-pre-wrap text-panel-foreground">
             {pitch.comment_md}
           </pre>
         </details>

@@ -2,35 +2,31 @@ import Link from "next/link";
 import { Search, Star } from "lucide-react";
 import { fapi } from "@/lib/api/server";
 import type { RankedMatch } from "@/lib/api/types";
+import { ASIDE_LINK, ModuleHead } from "@/components/board";
 
 const TOP_N = 4;
 
 export async function MatchesPreviewCard() {
-  // 409 from /matches means "no profile yet" — render the empty state
+  // 409 from /matches means "no profile yet": render the empty state
   // rather than crashing.
-  const response = await fapi
-    .matches({ top: TOP_N, explain: false })
-    .catch(() => null);
+  const response = await fapi.matches({ top: TOP_N, explain: false }).catch(() => null);
   const matches = response?.matches ?? [];
 
   return (
-    <section className="flex h-full flex-col rounded-xl border border-border bg-card p-6">
-      <div className="flex items-center justify-between">
-        <p className="eyebrow flex items-center gap-2">
-          <Search className="size-3.5" />
-          Latest matches
-        </p>
-        <Link
-          href="/matches"
-          className="text-xs font-medium text-muted-foreground transition-colors hover:text-brand"
-        >
-          View all →
-        </Link>
-      </div>
+    <section className="module flex h-full flex-col p-6">
+      <ModuleHead
+        aside={
+          <Link href="/matches" className={ASIDE_LINK}>
+            View all →
+          </Link>
+        }
+      >
+        <Search /> Latest matches
+      </ModuleHead>
 
       {matches.length === 0 ? (
-        <div className="mt-3 flex flex-1 flex-col justify-center">
-          <h2 className="text-xl font-medium">No matches yet</h2>
+        <div className="mt-6 flex flex-1 flex-col justify-center">
+          <h2 className="display-caps text-2xl leading-none">No matches yet</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Once you have a profile and the issue pool is populated, your ranked
             matches show up here.
@@ -49,8 +45,8 @@ export async function MatchesPreviewCard() {
 
 function MatchRow({ m, rank }: { m: RankedMatch; rank: number }) {
   return (
-    <li className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-      <span className="font-heading text-lg font-medium tabular-nums text-muted-foreground">
+    <li className="flex items-center gap-4 py-3 last:pb-0">
+      <span className="display-caps w-6 text-lg leading-none text-muted-foreground tabular-nums">
         {String(rank).padStart(2, "0")}
       </span>
       <div className="min-w-0 flex-1">
@@ -58,26 +54,22 @@ function MatchRow({ m, rank }: { m: RankedMatch; rank: number }) {
           href={m.html_url}
           target="_blank"
           rel="noreferrer"
-          className="text-sm font-medium transition-colors hover:text-brand"
+          className="font-mono text-xs text-muted-foreground transition-colors duration-200 ease-in-out hover:text-brand"
         >
-          {m.repo_full_name}
-          <span className="text-muted-foreground">#{m.issue_number}</span>
+          {m.repo_full_name}#{m.issue_number}
         </a>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {m.title}
-        </p>
+        <p className="mt-0.5 truncate text-sm font-medium">{m.title}</p>
       </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <span className="flex items-center gap-1 font-mono text-xs tabular-nums text-muted-foreground">
-          <Star className="size-3" />
-          {m.stargazers_count >= 1000
-            ? `${(m.stargazers_count / 1000).toFixed(1)}k`
-            : m.stargazers_count}
+      <span className="hidden shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground tabular-nums sm:flex">
+        <Star className="size-3" />
+        {m.stargazers_count >= 1000 ? `${(m.stargazers_count / 1000).toFixed(1)}k` : m.stargazers_count}
+      </span>
+      <span className="flex shrink-0 items-baseline gap-1">
+        <span className="display-caps text-2xl leading-none text-brand tabular-nums">
+          {Math.round(m.final_score * 100)}
         </span>
-        <span className="rounded-full bg-brand/10 px-2 py-0.5 font-mono text-xs font-medium text-brand">
-          {m.final_score.toFixed(2)}
-        </span>
-      </div>
+        <span className="font-mono text-3xs uppercase tracking-wider text-muted-foreground">fit</span>
+      </span>
     </li>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { fapi } from "@/lib/api/server";
 import type { MatchesResponse, SkillProfile } from "@/lib/api/types";
+import { ModuleHead, PageHead, SectionHead } from "@/components/board";
 import { AutopilotSetup } from "@/components/claude-code/autopilot-setup";
 import { AUTOPILOT_DOCS } from "@/lib/autopilot";
 
@@ -86,71 +87,60 @@ export default async function ClaudeCodePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <header className="mb-8 border-b border-border pb-8">
-        <p className="eyebrow flex items-center gap-2">
-          <TerminalSquare className="size-3.5" />
-          Connect Claude Code
-        </p>
-        <h1 className="mt-3 text-balance text-3xl font-medium sm:text-5xl">
-          Run your open-source loop with{" "}
-          your own Claude Code
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+      <PageHead
+        icon={TerminalSquare}
+        label="Connect Claude Code"
+        title="Run your open-source loop with your own Claude Code"
+      >
+        <p className="text-lg">
           The engine finds issues that fit you. The autopilot does the daily
           work: a few scheduled jobs on your machine that run Claude Code
           headless and keep your contributions moving while you&apos;re away.
           Windows, macOS or Linux.
         </p>
-      </header>
+      </PageHead>
 
-      <section aria-label="What it does" className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+      <section aria-label="What it does" className="grid gap-5 sm:grid-cols-2">
         {JOBS.map(({ icon: Icon, when, title, body }) => (
-          <div key={title} className="bg-card p-5">
-            <div className="flex items-center justify-between">
-              <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand/10 text-brand">
-                <Icon className="size-4.5" />
-              </span>
-              <span className="eyebrow">
-                {when}
-              </span>
-            </div>
-            <h2 className="mt-4 text-lg font-medium">{title}</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+          <div key={title} className="module p-5">
+            <ModuleHead>
+              <Icon /> {when}
+            </ModuleHead>
+            <h2 className="display-caps mt-6 text-2xl leading-none">{title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
           </div>
         ))}
       </section>
 
-      <ul className="mt-6 space-y-2.5 rounded-xl border border-border bg-muted/30 p-5 text-sm leading-relaxed text-muted-foreground">
+      <ul aria-label="How it behaves" className="mt-5 grid gap-5 md:grid-cols-3">
         {RULES.map(([key, r]) => (
-          <li key={key} className="flex gap-3">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
-            <span>{r}</span>
+          <li key={key} className="module p-5">
+            <ModuleHead>{key}</ModuleHead>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{r}</p>
           </li>
         ))}
       </ul>
 
-      <div className="mt-10 mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-2xl font-medium">Set it up</h2>
-        <p className="text-sm text-muted-foreground">
-          {profile ? (
-            <>Filled in from your profile{repos.length > 0 ? " and matches" : ""}.</>
-          ) : me ? (
-            <>
-              <Link href="/profile" className="font-medium text-brand hover:underline">
-                Build your profile
-              </Link>{" "}
-              to fill these in.
-            </>
-          ) : (
-            <>
-              <Link href="/signin" className="font-medium text-brand hover:underline">
-                Sign in
-              </Link>{" "}
-              to fill these in from your profile and matches.
-            </>
-          )}
-        </p>
-      </div>
+      <SectionHead index="01" label="Set it up" className="mt-14" />
+      <p className="mt-3 mb-6 text-sm text-muted-foreground">
+        {profile ? (
+          <>Filled in from your profile{repos.length > 0 ? " and matches" : ""}.</>
+        ) : me ? (
+          <>
+            <Link href="/profile" className="font-medium text-brand hover:underline">
+              Build your profile
+            </Link>{" "}
+            to fill these in.
+          </>
+        ) : (
+          <>
+            <Link href="/signin" className="font-medium text-brand hover:underline">
+              Sign in
+            </Link>{" "}
+            to fill these in from your profile and matches.
+          </>
+        )}
+      </p>
 
       <AutopilotSetup
         login={profile?.github_login ?? me?.github_login ?? ""}

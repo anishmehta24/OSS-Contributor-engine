@@ -347,21 +347,91 @@
     border-radius: var(--radius-sm);
   }
 
-  /* A status light. Lit by default; add .led-off for an unlit one. */
+  /*
+   * A status light. Lit in signal orange by default; set --led for another
+   * color (components/board.tsx maps tones to it), or add .led-off.
+   */
   .led {
     display: inline-block;
     flex-shrink: 0;
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 9999px;
-    background: var(--signal);
+    background: var(--led, var(--signal));
     box-shadow:
-      0 0 0 2px color-mix(in oklch, var(--signal) 20%, transparent),
-      0 0 10px color-mix(in oklch, var(--signal) 55%, transparent);
+      0 0 0 2px color-mix(in oklch, var(--led, var(--signal)) 20%, transparent),
+      0 0 10px color-mix(in oklch, var(--led, var(--signal)) 55%, transparent);
   }
   .led-off {
     background: var(--trace);
     box-shadow: inset 0 1px 1px var(--recess-shadow);
+  }
+
+  /*
+   * Keys set in a recessed track: tabs, toggles and filters. The current
+   * key (data-active) is raised out of the track.
+   */
+  .keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-lg);
+    background: var(--recess);
+    box-shadow: var(--shadow-recess);
+  }
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-md);
+    padding: 0.375rem 0.75rem;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: 500;
+    color: var(--muted-foreground);
+    transition-property: color, background-color, box-shadow;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in-out;
+  }
+  .key:hover {
+    color: var(--foreground);
+  }
+  .key[data-active] {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-module);
+  }
+
+  /* A text field pressed into the surface, like the board's slots. */
+  .field {
+    display: flex;
+    width: 100%;
+    height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--recess);
+    box-shadow: var(--shadow-recess);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    transition-property: border-color, box-shadow;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in-out;
+  }
+  .field::placeholder {
+    color: var(--muted-foreground);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow:
+      var(--shadow-recess),
+      0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+  }
+  .field:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   /* Condensed caps: module names and headlines. */
@@ -380,6 +450,9 @@
     --tooth: 7px;
     background: var(--paper);
     color: var(--paper-foreground);
+    /* Paper is light in both themes, so buttons on it print in dark ink. */
+    --primary: var(--paper-foreground);
+    --primary-foreground: var(--paper);
     padding-bottom: calc(var(--tooth) * 2);
     mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
       50% / calc(var(--tooth) * 2) 100%;
@@ -406,6 +479,11 @@
     stroke-dashoffset: -120;
   }
 }
+@keyframes led-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
 @keyframes bus-run {
   from {
     transform: translateX(-100%);
@@ -421,9 +499,14 @@
   .bus-run {
     animation: bus-run 4s ease-in-out infinite;
   }
+  /* A light that is working: running agents, a stream in progress. */
+  .led-pulse {
+    animation: led-pulse 1.6s ease-in-out infinite;
+  }
   @media (prefers-reduced-motion: reduce) {
     .trace-flow,
-    .bus-run {
+    .bus-run,
+    .led-pulse {
       animation: none;
     }
   }

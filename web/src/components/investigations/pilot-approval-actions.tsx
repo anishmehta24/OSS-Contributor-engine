@@ -116,7 +116,7 @@ function PushStage({ investigationId, pilot }: Props) {
   }
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/20 p-4 space-y-3">
+    <div className="recess space-y-3 rounded-lg p-4">
       <div className="flex items-start gap-3">
         <Upload className="size-4 text-brand mt-0.5" />
         <div className="flex-1">
@@ -207,7 +207,7 @@ function PRStage({ investigationId, pilot }: Props) {
   }
 
   return (
-    <div className="rounded-md border border-border/60 bg-muted/20 p-4 space-y-3">
+    <div className="recess space-y-3 rounded-lg p-4">
       <div className="flex items-start gap-3">
         <GitBranch className="size-4 text-success mt-0.5" />
         <div className="flex-1">

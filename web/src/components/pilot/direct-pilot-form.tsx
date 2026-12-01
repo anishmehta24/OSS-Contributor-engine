@@ -69,9 +69,9 @@ export function DirectPilotForm() {
         disabled={pending}
         autoComplete="off"
         spellCheck={false}
-        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 font-mono text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="field font-mono"
       />
-      <Button type="submit" disabled={pending || !url.trim()}>
+      <Button type="submit" size="lg" disabled={pending || !url.trim()}>
         {pending ? (
           <Loader2 className="mr-2 size-4 animate-spin" />
         ) : (

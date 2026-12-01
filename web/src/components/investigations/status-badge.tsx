@@ -1,47 +1,33 @@
-import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
 import type { InvestigationRow } from "@/lib/api/types";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { Led, type Tone } from "@/components/board";
 
-const META: Record<
-  InvestigationRow["status"],
-  { Icon: React.ComponentType<{ className?: string }>; label: string; cls: string }
-> = {
-  queued: {
-    Icon: Clock,
-    label: "queued",
-    cls: "bg-muted text-muted-foreground border-border",
-  },
-  running: {
-    Icon: Loader2,
-    label: "running",
-    cls: "bg-brand/15 text-brand border-brand/30",
-  },
-  completed: {
-    Icon: CheckCircle2,
-    label: "completed",
-    cls: "bg-success/15 text-success border-success/30",
-  },
-  failed: {
-    Icon: XCircle,
-    label: "failed",
-    cls: "bg-destructive/15 text-destructive border-destructive/30",
-  },
+type Status = InvestigationRow["status"];
+
+/** The light for each status: running pulses orange, done is green, failed red. */
+export const STATUS_TONE: Record<Status, Tone> = {
+  queued: "off",
+  running: "signal",
+  completed: "success",
+  failed: "danger",
 };
 
-export function StatusBadge({
-  status,
-}: {
-  status: InvestigationRow["status"];
-}) {
-  const meta = META[status] ?? META.queued;
-  const spinning = status === "running";
+/** A status light, the same one the chip and the list rows use. */
+export function StatusLed({ status, className }: { status: Status; className?: string }) {
+  return <Led tone={STATUS_TONE[status] ?? "off"} pulse={status === "running"} className={className} />;
+}
+
+/** A small chip: the status light and its name. */
+export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   return (
-    <Badge
-      variant="outline"
-      className={`gap-1 font-normal capitalize ${meta.cls}`}
+    <span
+      className={cn(
+        "inline-flex h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-card px-2 font-mono text-2xs uppercase tracking-wider text-muted-foreground",
+        className,
+      )}
     >
-      <meta.Icon className={`size-3 ${spinning ? "animate-spin" : ""}`} />
-      {meta.label}
-    </Badge>
+      <StatusLed status={status} className="size-1.5" />
+      {status}
+    </span>
   );
 }

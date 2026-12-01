@@ -79,7 +79,7 @@ export function PilotReview({ investigationId, pilot }: Props) {
         {/* Files changed */}
         {edits.length > 0 && (
           <section className="space-y-2">
-            <h4 className="text-xs uppercase tracking-wide text-muted-foreground flex items-center gap-2">
+            <h4 className="eyebrow flex items-center gap-2">
               <FileEdit className="size-3.5" />
               Files in this patch
             </h4>
@@ -106,7 +106,7 @@ export function PilotReview({ investigationId, pilot }: Props) {
         {/* Diff */}
         {pilot.accepted_diff && (
           <section className="space-y-2">
-            <h4 className="text-xs uppercase tracking-wide text-muted-foreground">
+            <h4 className="eyebrow">
               Proposed diff
             </h4>
             <PilotDiffViewer diff={pilot.accepted_diff} />

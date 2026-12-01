@@ -1,16 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, ExternalLink, Microscope, Search } from "lucide-react";
+import { ArrowRight, ExternalLink, Filter, Microscope, Search } from "lucide-react";
 import { fapi } from "@/lib/api/server";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { StatusBadge } from "@/components/investigations/status-badge";
+import { ButtonLink } from "@/components/button-link";
+import { EmptyModule, PageHead } from "@/components/board";
+import { StatusBadge, StatusLed } from "@/components/investigations/status-badge";
 import type { InvestigationRow } from "@/lib/api/types";
 
 export const metadata: Metadata = { title: "Investigations" };
@@ -39,23 +33,16 @@ export default async function InvestigationsListPage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-      <header className="mb-6 border-b border-border pb-6">
-        <p className="eyebrow flex items-center gap-2">
-          <Microscope className="size-3.5" />
-          Investigations
-        </p>
-        <h1 className="mt-3 text-3xl font-medium sm:text-4xl">
-          Your investigation history
-        </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
+      <PageHead icon={Microscope} label="Investigations" title="Your investigation history">
+        <p>
           Every issue you&apos;ve sent through the multi-agent investigator,
           newest first. Pick one to see the full report or stream a run in
           progress live.
         </p>
-      </header>
+      </PageHead>
 
-      {/* Status filter — small tabs */}
-      <div className="mb-4 inline-flex rounded-lg border border-border bg-muted/30 p-1">
+      {/* Status filter: keys in a track */}
+      <nav aria-label="Filter by status" className="keys mb-4 flex-wrap">
         {STATUS_FILTERS.map((s) => {
           const active = s === status;
           const count = s === "all" ? all.length : all.filter((r) => r.status === s).length;
@@ -63,25 +50,21 @@ export default async function InvestigationsListPage({
             <Link
               key={s}
               href={s === "all" ? "/investigations" : `/investigations?status=${s}`}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                active
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              aria-current={active ? "page" : undefined}
+              data-active={active || undefined}
+              className="key shrink-0"
             >
               <span className="capitalize">{s}</span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {count}
-              </span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">{count}</span>
             </Link>
           );
         })}
-      </div>
+      </nav>
 
       {rows.length === 0 ? (
         <EmptyState hasAny={all.length > 0} status={status} />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="module overflow-hidden">
           {rows.map((r) => (
             <InvestigationRowCard key={r.id} r={r} />
           ))}
@@ -90,13 +73,6 @@ export default async function InvestigationsListPage({
     </div>
   );
 }
-
-const RAIL: Record<string, string> = {
-  running: "bg-brand",
-  completed: "bg-success",
-  failed: "bg-destructive",
-  queued: "bg-muted-foreground/40",
-};
 
 function InvestigationRowCard({ r }: { r: InvestigationRow }) {
   const title =
@@ -107,15 +83,13 @@ function InvestigationRowCard({ r }: { r: InvestigationRow }) {
     // Stretched-link pattern: the Link's ::after covers the row so the whole
     // thing is clickable; the GitHub external-link sits on z-10 so its click
     // wins — avoids invalid <a> inside <a> nesting.
-    <div className="group relative flex items-stretch gap-4 border-b border-border px-5 py-4 transition-colors last:border-0 hover:bg-accent/40">
-      <span
-        className={`w-1 shrink-0 rounded-full ${RAIL[r.status] ?? RAIL.queued}`}
-      />
+    <div className="group relative flex items-center gap-4 border-b border-border px-5 py-4 transition-colors duration-200 ease-in-out last:border-0 hover:bg-accent/40">
+      <StatusLed status={r.status} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <Link
             href={`/investigations/${r.id}`}
-            className="truncate font-heading text-base font-medium transition-colors after:absolute after:inset-0 group-hover:text-brand"
+            className="truncate font-mono text-sm font-medium transition-colors duration-200 ease-in-out after:absolute after:inset-0 group-hover:text-brand"
           >
             {title}
           </Link>
@@ -124,7 +98,7 @@ function InvestigationRowCard({ r }: { r: InvestigationRow }) {
               href={r.issue_url}
               target="_blank"
               rel="noreferrer"
-              className="relative z-10 text-muted-foreground transition-colors hover:text-foreground"
+              className="relative z-10 text-muted-foreground transition-colors duration-200 ease-in-out hover:text-foreground"
               aria-label="Open issue on GitHub"
             >
               <ExternalLink className="size-3.5" />
@@ -143,8 +117,9 @@ function InvestigationRowCard({ r }: { r: InvestigationRow }) {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <StatusBadge status={r.status} />
-        <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+        {/* The light on the left already says it; the chip adds the word from sm up. */}
+        <StatusBadge status={r.status} className="hidden sm:inline-flex" />
+        <ArrowRight className="size-4 text-muted-foreground transition-transform duration-200 ease-in-out group-hover:translate-x-0.5 group-hover:text-brand" />
       </div>
     </div>
   );
@@ -159,40 +134,24 @@ function EmptyState({
 }) {
   if (hasAny && status !== "all") {
     return (
-      <Card className="border-border">
-        <CardHeader className="space-y-2">
-          <CardTitle className="text-lg">
-            No <span className="capitalize">{status}</span> investigations
-          </CardTitle>
-          <CardDescription>
-            Switch the filter above or go investigate an issue from your{" "}
-            <Link href="/matches" className="underline underline-offset-2">
-              matches
-            </Link>
-            .
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <EmptyModule icon={Filter} title={`No ${status} investigations`}>
+        Switch the filter above or go investigate an issue from your{" "}
+        <Link href="/matches" className="underline underline-offset-2">
+          matches
+        </Link>
+        .
+      </EmptyModule>
     );
   }
   return (
-    <Card className="border-border">
-      <CardHeader className="space-y-3 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
-          <Search className="size-6" />
-        </div>
-        <CardTitle className="text-2xl">No investigations yet</CardTitle>
-        <CardDescription className="text-balance text-base">
-          Pick a match and hit Investigate — four specialist agents will read
-          the issue, map the repo, scan commit history, and synthesize an
-          approach in about 15 seconds.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex justify-center pb-8">
-        <Button render={<Link href="/matches" />} nativeButton={false} size="lg">
-          Browse matches
-        </Button>
-      </CardContent>
-    </Card>
+    <EmptyModule
+      icon={Search}
+      title="No investigations yet"
+      action={<ButtonLink href="/matches">Browse matches</ButtonLink>}
+    >
+      Pick a match and hit Investigate: four specialist agents will read the
+      issue, map the repo, scan commit history, and synthesize an approach in
+      about 15 seconds.
+    </EmptyModule>
   );
 }

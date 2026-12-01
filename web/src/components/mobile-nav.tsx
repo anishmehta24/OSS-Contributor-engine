@@ -65,7 +65,7 @@ export function MobileNav({ me }: { me: Me }) {
             <Link
               href="/profile"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-in-out hover:bg-muted/60 hover:text-foreground"
             >
               <UserIcon className="size-4" />
               Profile
@@ -75,7 +75,7 @@ export function MobileNav({ me }: { me: Me }) {
             <Link
               href="/settings"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-in-out hover:bg-muted/60 hover:text-foreground"
             >
               <Settings className="size-4" />
               Settings
@@ -85,7 +85,7 @@ export function MobileNav({ me }: { me: Me }) {
             <form action="/api/auth/logout" method="POST">
               <button
                 type="submit"
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors text-left"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-in-out hover:bg-muted/60 hover:text-foreground text-left"
               >
                 <LogOut className="size-4" />
                 Sign out

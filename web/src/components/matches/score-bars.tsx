@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { Meter } from "@/components/board";
 
 const COMPONENTS = [
   { key: "skill_match", label: "Skill" },
@@ -17,36 +17,22 @@ type Match = {
 };
 
 /**
- * Compact horizontal bars for the 5 score components. Numbers are 0-1.
- * We don't show the values numerically — too much density. The bar widths
- * are the signal.
+ * The five score components as level meters, values 0-1. The lit
+ * segments are the signal; the number sits beside the label.
  */
 export function ScoreBars({ match }: { match: Match }) {
   return (
-    <dl className="grid grid-cols-5 gap-x-3 gap-y-1">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-5 sm:gap-x-3">
       {COMPONENTS.map(({ key, label }) => {
         const value = Math.max(0, Math.min(1, match[key] ?? 0));
-        const pct = Math.round(value * 100);
         return (
-          <div key={key} className="space-y-0.5">
-            <dt className="flex items-center justify-between text-3xs uppercase tracking-wide text-muted-foreground">
+          <div key={key} className="space-y-1">
+            <dt className="flex items-center justify-between font-mono text-3xs uppercase tracking-wider text-muted-foreground">
               <span>{label}</span>
-              <span className="font-mono tabular-nums">{pct}</span>
+              <span className="tabular-nums">{Math.round(value * 100)}</span>
             </dt>
             <dd>
-              <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    pct >= 70
-                      ? "bg-brand"
-                      : pct >= 40
-                        ? "bg-brand/60"
-                        : "bg-brand/30",
-                  )}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              <Meter value={value} />
             </dd>
           </div>
         );

@@ -1,16 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import type { Metadata } from "next";
-import { GraduationCap, Search, Sparkles } from "lucide-react";
+import { GraduationCap, Search, SearchX, Sparkles } from "lucide-react";
 import { fapi } from "@/lib/api/server";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ButtonLink } from "@/components/button-link";
+import { EmptyModule, PageHead } from "@/components/board";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar, type Filters } from "@/components/matches/filter-bar";
 import { MatchCard } from "@/components/matches/match-card";
@@ -50,29 +43,20 @@ export default async function MatchesPage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-      {/* Header */}
-      <header className="mb-6 border-b border-border pb-6">
-        <p className="eyebrow flex items-center gap-2">
-          <Search className="size-3.5" />
-          Matches
-        </p>
-        <h1 className="mt-3 text-3xl font-medium sm:text-4xl">
-          Ranked by skill fit and
-          repo health
-        </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
+      <PageHead icon={Search} label="Matches" title="Ranked by skill fit and repo health">
+        <p>
           We pull from the issue pool the Hunter has populated, embed your
           profile against each one, and rank by skill match, repo health,
           freshness, difficulty fit, and impact.
         </p>
-      </header>
+      </PageHead>
 
       {/* Controls */}
-      <div className="mb-6 flex flex-col gap-4 rounded-xl border border-border bg-muted/30 p-4">
+      <div className="module mb-6 flex flex-col gap-4 p-4">
         <ModeToggle current={mode} />
         <FilterBar filters={filters} />
         {mode === "gsoc" && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <GraduationCap className="size-3.5 text-brand" />
             Filtered to orgs that have shipped GSoC projects in the last 3
             years.
@@ -118,7 +102,7 @@ async function MatchList({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {matches.map((m, i) => (
         <MatchCard key={m.issue_id} match={m} rank={i + 1} />
       ))}
@@ -128,19 +112,18 @@ async function MatchList({
 
 function MatchListSkeleton({ count }: { count: number }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-border p-5 space-y-3">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-4 w-8" />
+        <div key={i} className="module flex gap-5 p-5">
+          <Skeleton className="hidden h-24 w-20 shrink-0 sm:block" />
+          <div className="flex-1 space-y-3">
             <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-4 w-16 ml-auto" />
-          </div>
-          <Skeleton className="h-5 w-3/4 ml-9" />
-          <Skeleton className="h-4 w-2/3 ml-9" />
-          <div className="ml-9 flex justify-between">
-            <Skeleton className="h-6 w-72" />
-            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-4 w-2/3" />
+            <div className="flex justify-between">
+              <Skeleton className="h-6 w-72" />
+              <Skeleton className="h-8 w-28" />
+            </div>
           </div>
         </div>
       ))}
@@ -150,46 +133,30 @@ function MatchListSkeleton({ count }: { count: number }) {
 
 function NoProfileEmpty() {
   return (
-    <Card className="border-border">
-      <CardHeader className="space-y-3 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
-          <Sparkles className="size-6" />
-        </div>
-        <CardTitle className="text-2xl">No profile yet</CardTitle>
-        <CardDescription className="text-balance text-base">
-          Matches need a profile so we know what to rank against. Start there
-          — takes 30-90 seconds.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex justify-center pb-8">
-        <Button render={<Link href="/profile" />} nativeButton={false} size="lg">
-          Get profiled
-        </Button>
-      </CardContent>
-    </Card>
+    <EmptyModule
+      icon={Sparkles}
+      title="No profile yet"
+      action={<ButtonLink href="/profile">Get profiled</ButtonLink>}
+    >
+      Matches need a profile so we know what to rank against. Start there:
+      it takes 30-90 seconds.
+    </EmptyModule>
   );
 }
 
 function NoMatchesEmpty({ mode }: { mode: "general" | "gsoc" }) {
   return (
-    <Card className="border-border">
-      <CardHeader className="space-y-2">
-        <CardTitle className="text-lg">No matches yet</CardTitle>
-        <CardDescription>
-          {mode === "gsoc"
-            ? "The issue pool doesn't include anything from GSoC-listed orgs in your languages yet."
-            : "The issue pool hasn't been populated for your skill set yet."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">
+    <EmptyModule icon={SearchX} title="No matches yet">
+      <p>
+        {mode === "gsoc"
+          ? "The issue pool doesn't include anything from GSoC-listed orgs in your languages yet."
+          : "The issue pool hasn't been populated for your skill set yet."}{" "}
         An admin needs to run the Issue Hunter to backfill the pool
         {mode === "gsoc" ? " for GSoC orgs" : ""}:
-        <pre className="mt-3 overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs font-mono">
-          {mode === "gsoc"
-            ? 'POST /admin/hunt  {"mode":"gsoc"}'
-            : 'POST /admin/hunt  {"mode":"general"}'}
-        </pre>
-      </CardContent>
-    </Card>
+      </p>
+      <pre className="panel mt-4 overflow-x-auto rounded-md bg-panel px-3 py-2 text-left font-mono text-xs text-panel-foreground">
+        {mode === "gsoc" ? 'POST /admin/hunt  {"mode":"gsoc"}' : 'POST /admin/hunt  {"mode":"general"}'}
+      </pre>
+    </EmptyModule>
   );
 }
