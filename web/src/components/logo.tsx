@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The OSS Engine mark: a merge glyph (two branches meeting) on a blue
- * tile. The same drawing is the favicon (src/app/icon.svg), so the tab and
+ * The OSS Engine mark: a merge glyph (two branches meeting) on a charcoal
+ * tile, its end node lit orange like the board's LEDs. The same drawing is the favicon (src/app/icon.svg), so the tab and
  * the nav match. The tile is the .logo-tile class in globals.css, so its
  * colors live with the other tokens and several marks on one page don't
  * fight over SVG gradient ids.
@@ -23,7 +23,7 @@ export function LogoGlyph({ className }: { className?: string }) {
         strokeLinejoin="round"
       />
       <circle cx="7" cy="6" r="2.9" fill="currentColor" />
-      <circle cx="17.5" cy="16" r="2.9" fill="currentColor" />
+      <circle cx="17.5" cy="16" r="3.1" className="fill-logo-node" />
     </svg>
   );
 }

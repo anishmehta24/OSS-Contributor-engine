@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { AUTOPILOT_DOCS } from "@/lib/autopilot";
 import { ButtonLink } from "@/components/button-link";
 import { Panel, PanelBar } from "@/components/panel";
-import { SectionBar } from "@/components/marketing/section-bar";
+import { Led, ModuleHead, SectionHead } from "@/components/board";
 
 const JOBS = [
   {
@@ -71,9 +71,6 @@ const GUARDRAILS: { title: string; body: React.ReactNode }[] = [
   },
 ];
 
-/** A cell in a hairline grid: the grid's 1px gap shows through as the rule. */
-const CELL = "bg-background px-5 py-8 sm:px-8";
-
 /** Setup, then the jobs at work: a sample of the live log. */
 export function ClaudeCodeTerminal() {
   return (
@@ -99,18 +96,18 @@ export function ClaudeCodeTerminal() {
 
 /**
  * Landing-page section for Connect Claude Code (the autopilot in autopilot/):
- * what it is, what runs when, how setup works and its guardrails, each under
- * its own ruled bar. Plain lists; the setup itself is on /claude-code.
+ * what it is, what runs when, how setup works and its guardrails. The setup
+ * itself is on /claude-code.
  */
 export function ClaudeCodeSection() {
   return (
-    <section id="claude-code" className="scroll-mt-14">
-      <SectionBar index="03" label="Connect Claude Code" />
+    <section id="claude-code" className="scroll-mt-16 pb-16 sm:pb-24">
+      <SectionHead index="03" label="Connect Claude Code" />
 
       {/* What it is */}
-      <div className="grid grid-cols-1 gap-10 px-5 py-16 sm:px-8 sm:py-20 md:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2">
         <div>
-          <p className="text-3xl leading-heading font-medium text-balance sm:text-4xl">
+          <p className="display-caps text-4xl leading-none text-balance sm:text-5xl">
             Let your own Claude Code run the daily loop.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -119,7 +116,7 @@ export function ClaudeCodeSection() {
               href={AUTOPILOT_DOCS}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors duration-200 ease-in-out hover:text-foreground"
             >
               Read the docs <ArrowRight className="size-3.5" />
             </a>
@@ -142,45 +139,51 @@ export function ClaudeCodeSection() {
       </div>
 
       {/* What runs, and when */}
-      <SectionBar as="h3" index="03.1" label="What runs, and when" />
-      <dl className="divide-y divide-border">
+      <SectionHead as="h3" index="03.1" label="What runs, and when" className="mt-16" />
+      <dl className="module mt-6 divide-y divide-border">
         {JOBS.map(({ when, title, body }) => (
-          <div key={title} className="gap-6 px-5 py-5 sm:flex sm:px-8">
-            <dt className="font-mono text-xs text-muted-foreground sm:w-40 sm:shrink-0 sm:pt-0.5">{when}</dt>
-            <dd className="mt-1 max-w-2xl sm:mt-0">
+          <div key={title} className="gap-6 px-5 py-5 sm:flex sm:px-6">
+            <dt className="flex items-center gap-2.5 font-mono text-xs text-muted-foreground sm:w-44 sm:shrink-0 sm:items-start sm:pt-0.5">
+              <Led className="sm:mt-1" />
+              {when}
+            </dt>
+            <dd className="mt-2 max-w-2xl sm:mt-0">
               <p className="font-medium">{title}</p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
             </dd>
           </div>
         ))}
       </dl>
-      <p className="border-t border-border px-5 py-4 text-sm text-muted-foreground sm:px-8">
+      <p className="mt-3 text-sm text-muted-foreground">
         Default times. Every time and cap is a setting you can change.
       </p>
 
       {/* Setup */}
-      <SectionBar as="h3" index="03.2" label="Set up in three steps" />
-      <ol className="grid grid-cols-1 gap-px bg-border md:grid-cols-3">
+      <SectionHead as="h3" index="03.2" label="Set up in three steps" className="mt-16" />
+      <ol className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
         {STEPS.map(({ title, body }, i) => (
-          <li key={title} className={CELL}>
-            <span className="eyebrow">{String(i + 1).padStart(2, "0")}</span>
-            <p className="mt-3 font-medium">{title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+          <li key={title} className="module p-6">
+            <ModuleHead off>{String(i + 1).padStart(2, "0")}</ModuleHead>
+            <p className="display-caps mt-6 text-xl leading-tight">{title}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
           </li>
         ))}
       </ol>
-      <p className="border-t border-border px-5 py-4 text-sm leading-relaxed text-muted-foreground sm:px-8">
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         Windows (Git Bash), macOS and Linux. The jobs are scheduled with Task
         Scheduler or cron, so they keep going with the terminal closed.
       </p>
 
       {/* Guardrails */}
-      <SectionBar as="h3" index="03.3" label="Guardrails built in" />
-      <ul className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+      <SectionHead as="h3" index="03.3" label="Guardrails built in" className="mt-16" />
+      <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {GUARDRAILS.map(({ title, body }) => (
-          <li key={title} className={CELL}>
-            <p className="text-sm font-medium">{title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+          <li key={title} className="module p-5">
+            <p className="flex items-center gap-2.5 text-sm font-medium">
+              <Led />
+              {title}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
           </li>
         ))}
       </ul>

@@ -8,6 +8,6 @@ export const REPO_URL = "https://github.com/anishmehta24/OSS-Contributor-engine"
  * converted to hex.
  */
 export const THEME_COLOR = {
-  light: "#f0efeb",
-  dark: "#090909",
+  light: "#e6e7e9",
+  dark: "#141618",
 } as const;

@@ -7,7 +7,7 @@ const buttonLinkVariants = cva(
   {
     variants: {
       variant: {
-        /** The main action: the inverse of the page, light on dark. */
+        /** The main action: a dark plate in light mode, light in dark mode. */
         primary: "bg-primary text-primary-foreground hover:bg-primary/85",
         outline: "border border-border text-foreground hover:bg-muted",
       },

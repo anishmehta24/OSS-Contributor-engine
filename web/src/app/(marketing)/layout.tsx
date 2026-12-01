@@ -1,10 +1,7 @@
 import { MarketingNav } from "@/components/marketing-nav";
 import { MarketingFooter } from "@/components/marketing-footer";
 
-/**
- * Public pages sit in a frame: a centred column with hairline guides down
- * both sides, the way a drawing sheet has a border.
- */
+/** Public pages: the nav, one centred column, the footer. */
 export default function MarketingLayout({
   children,
 }: {
@@ -13,9 +10,7 @@ export default function MarketingLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNav />
-      <div className="flex flex-1 flex-col px-4 sm:px-6">
-        <main className="mx-auto w-full max-w-6xl flex-1 border-x border-border">{children}</main>
-      </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">{children}</main>
       <MarketingFooter />
     </div>
   );

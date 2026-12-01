@@ -10,46 +10,40 @@ const LINKS = [
   { href: REPO_URL, label: "GitHub", external: true },
 ];
 
-const LINK_CLASS = "text-sm text-muted-foreground transition-colors hover:text-foreground";
+const LINK_CLASS =
+  "text-sm text-muted-foreground transition-colors duration-200 ease-in-out hover:text-foreground";
 
 /**
- * Top bar for public pages: logo and a two-line mono tag, a few links, sign
- * in. Its content lines up with the content inside the page frame.
+ * Top bar for public pages: logo, the links in a tab pressed into the top
+ * edge (centred from md up), theme and sign in.
  */
 export function MarketingNav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background px-4 sm:px-6">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <div className="flex items-center gap-4">
-          <Link href="/" aria-label="OSS Engine home">
-            <Logo />
-          </Link>
-          <p className="hidden border-l border-border pl-4 lg:block">
-            <span className="eyebrow block text-foreground">Issue finder</span>
-            <span className="eyebrow block">For open-source contributors</span>
-          </p>
-        </div>
+    <header className="sticky top-0 z-40 bg-background">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" aria-label="OSS Engine home" className="justify-self-start">
+          <Logo />
+        </Link>
 
-        <div className="flex items-center gap-6">
-          <nav className="hidden items-center gap-6 md:flex">
-            {LINKS.map(({ href, label, external }) =>
-              external ? (
-                <a key={href} href={href} target="_blank" rel="noreferrer" className={LINK_CLASS}>
-                  {label}
-                </a>
-              ) : (
-                <Link key={href} href={href} className={LINK_CLASS}>
-                  {label}
-                </Link>
-              ),
-            )}
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <ButtonLink href="/signin" size="md">
-              Sign in
-            </ButtonLink>
-          </div>
+        <nav className="recess hidden h-10 items-center gap-7 self-start rounded-b-xl px-7 md:flex">
+          {LINKS.map(({ href, label, external }) =>
+            external ? (
+              <a key={href} href={href} target="_blank" rel="noreferrer" className={LINK_CLASS}>
+                {label}
+              </a>
+            ) : (
+              <Link key={href} href={href} className={LINK_CLASS}>
+                {label}
+              </Link>
+            ),
+          )}
+        </nav>
+
+        <div className="flex items-center gap-2 justify-self-end">
+          <ThemeToggle />
+          <ButtonLink href="/signin" size="md">
+            Sign in
+          </ButtonLink>
         </div>
       </div>
     </header>
