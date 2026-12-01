@@ -64,11 +64,6 @@
   --color-panel-border: var(--panel-border);
   --color-panel-subtle: var(--panel-subtle);
   --color-overlay: var(--overlay);
-
-  /* Elevation. */
-  --shadow-float: 0 40px 120px -40px var(--shadow-color);
-  --shadow-bar: 0 8px 30px -12px var(--shadow-color-soft);
-  --shadow-glow: 0 8px 24px -8px var(--glow);
 }
 
 /* Type scale below text-xs, plus display line heights. */
@@ -85,9 +80,9 @@
 
 
 /*
- * Modern-product look (Linear / Resend / Supabase style): dark-first,
- * neutral zinc greys, one violet accent used sparingly, hairline borders,
- * Geist with tight tracking. Light mode keeps the same structure.
+ * Minimal: flat surfaces and hairline borders, neutral zinc greys, and one
+ * violet accent kept for primary actions and focus. No glows, gradients,
+ * blur or drop shadows. Geist with tight tracking. Dark first.
  */
 :root {
   --background: oklch(0.995 0 0);
@@ -129,17 +124,6 @@
   --diff-add: oklch(0.5 0.12 165);
   --diff-del: oklch(0.51 0.19 16);
 
-  /* Accent words in headings (.text-brand). */
-  --brand-from: oklch(0.55 0.22 300);
-  --brand-via: oklch(0.5 0.23 290);
-  --brand-to: oklch(0.48 0.2 265);
-
-  /* Decorative layers. */
-  --grid-line: oklch(0.17 0.006 285 / 6%);
-  --grid-size: 3.5rem;
-  --glow: oklch(0.62 0.2 290 / 22%);
-  --shadow-color: oklch(0.25 0.03 285 / 22%);
-  --shadow-color-soft: oklch(0.25 0.03 285 / 10%);
   --overlay: oklch(0 0 0 / 10%);
 
   /* Panels stay dark in both themes. */
@@ -156,7 +140,6 @@
   --logo-to: oklch(0.5 0.22 275);
   --logo-glyph: oklch(1 0 0);
   --logo-highlight: oklch(1 0 0 / 30%);
-  --logo-shadow: oklch(0.55 0.22 290 / 60%);
 }
 
 .dark {
@@ -192,14 +175,6 @@
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.62 0.2 290);
 
-  --brand-from: oklch(0.78 0.13 300);
-  --brand-via: oklch(0.66 0.2 290);
-  --brand-to: oklch(0.62 0.18 265);
-
-  --grid-line: oklch(1 0 0 / 5%);
-  --glow: oklch(0.6 0.22 290 / 30%);
-  --shadow-color: oklch(0 0 0 / 60%);
-  --shadow-color-soft: oklch(0 0 0 / 25%);
   --panel: oklch(0.155 0.005 285);
 }
 
@@ -275,47 +250,10 @@
 }
 
 @layer components {
-  /* Faint square grid that fades out toward the edges. */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: var(--grid-size) var(--grid-size);
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 40%, transparent 100%);
-  }
-
-  /* Soft violet light from above, for heroes and CTAs. */
-  .bg-glow {
-    background: radial-gradient(
-      ellipse 60% 50% at 50% 0%,
-      var(--glow),
-      transparent 70%
-    );
-  }
-
-  /* Two-tone display text: the second phrase fades to grey. */
-  .text-fade {
-    background: linear-gradient(
-      180deg,
-      var(--foreground) 0%,
-      color-mix(in oklch, var(--foreground) 55%, transparent) 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* Accent words in headings. */
-  .text-brand {
-    background: linear-gradient(
-      100deg,
-      var(--brand-from) 0%,
-      var(--brand-via) 50%,
-      var(--brand-to) 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  /* A flat card: hairline border, no fill effects. */
+  .surface {
+    background: var(--card);
+    border: 1px solid var(--border);
   }
 
   /* The violet tile behind the logo glyph (see components/logo.tsx). */
@@ -328,18 +266,7 @@
       var(--logo-to) 100%
     );
     border-radius: 28%;
-    box-shadow:
-      inset 0 1px 0 var(--logo-highlight),
-      0 4px 14px -4px var(--logo-shadow);
-  }
-
-  /* Card with a thin highlight along its top edge. */
-  .surface {
-    background:
-      linear-gradient(180deg, color-mix(in oklch, var(--foreground) 3%, transparent), transparent 40%),
-      var(--card);
-    border: 1px solid var(--border);
-    box-shadow: inset 0 1px 0 0 color-mix(in oklch, var(--foreground) 6%, transparent);
+    box-shadow: inset 0 1px 0 var(--logo-highlight);
   }
 
   /* Small mono caps label above sections. */

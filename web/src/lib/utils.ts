@@ -8,7 +8,6 @@ const twMerge = extendTailwindMerge({
     theme: {
       text: ["3xs", "2xs", "code"],
       leading: ["display", "heading"],
-      shadow: ["float", "bar", "glow"],
     },
   },
 })

@@ -93,7 +93,7 @@ export default async function ClaudeCodePage() {
         </p>
         <h1 className="mt-3 text-balance text-3xl font-medium sm:text-5xl">
           Run your open-source loop with{" "}
-          <span className="text-brand">your own Claude Code</span>
+          your own Claude Code
         </h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The engine finds issues that fit you. The autopilot does the daily

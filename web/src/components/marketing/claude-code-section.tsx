@@ -1,44 +1,25 @@
-import {
-  ArrowRight,
-  CalendarClock,
-  CirclePause,
-  Gauge,
-  GitPullRequest,
-  Laptop,
-  Mail,
-  MessageSquareReply,
-  ScrollText,
-  ShieldCheck,
-  Snowflake,
-  TerminalSquare,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AUTOPILOT_DOCS } from "@/lib/autopilot";
-import { Backdrop } from "@/components/backdrop";
-import { Panel, PanelBar, WindowDots } from "@/components/panel";
-import { PillLink } from "@/components/pill-link";
+import { ButtonLink } from "@/components/button-link";
+import { Panel, PanelBar } from "@/components/panel";
 
 const JOBS = [
   {
-    icon: MessageSquareReply,
     when: "Every 4 hours",
     title: "Keeps your PRs moving",
     body: "Replies to new review comments, pushes the requested changes, fixes merge conflicts and red CI, and answers comments on issues you opened.",
   },
   {
-    icon: GitPullRequest,
     when: "10:00 and 18:00",
     title: "Opens new PRs",
     body: "Picks an issue in a repo that fits you, writes the fix, runs the tests, and opens the PR. Repos where you've already merged come first.",
   },
   {
-    icon: Mail,
     when: "Every morning",
     title: "Sends you a digest",
     body: "What merged, opened or closed, who commented and what they said, follow-ups on PRs idle 10+ days, and anything only you can do.",
   },
   {
-    icon: CalendarClock,
     when: "Sundays",
     title: "Finds new repos",
     body: "Searches for active projects that fit your languages and interests, and checks their outside merge rate, AI policy and license.",
@@ -62,61 +43,61 @@ const STEPS = [
 
 const code = (c: string) => <code className="font-mono text-code text-foreground">{c}</code>;
 
-const GUARDRAILS: { icon: typeof Gauge; title: string; body: React.ReactNode }[] = [
+const GUARDRAILS: { title: string; body: React.ReactNode }[] = [
   {
-    icon: Gauge,
     title: "Daily caps, counted on GitHub",
     body: "2 new PRs per 24 hours by default, one per run, each in a different repo. PRs you open by hand count too.",
   },
   {
-    icon: ShieldCheck,
     title: "Follows each repo's AI policy",
     body: "Projects that rule out agents are skipped, or kept to drafts that you post in your own words.",
   },
   {
-    icon: Snowflake,
     title: "Freezes on pushback",
     body: "A comment asking whether you're a bot stops all work in that repo until you unfreeze it.",
   },
   {
-    icon: CirclePause,
     title: "Pause any time",
     body: <>{code("touch data/PAUSE")} stops every job, and {code("./schedule.sh remove")} takes them off the timer.</>,
   },
   {
-    icon: Wallet,
     title: "Budget per call",
     body: "Each Claude call has a spending cap, and usage limits are waited out instead of retried in a loop.",
   },
   {
-    icon: ScrollText,
     title: "Everything in one live log",
     body: <>Every command, edit and comment as it happens. Follow it with {code("./watch.sh")}.</>,
+  },
+];
+
+const ENGINE_VS_AUTOPILOT = [
+  {
+    title: "The engine, in your browser",
+    body: "Finds and ranks issues, investigates one, and drafts a comment. The Pilot writes a patch and opens a PR after you review the diff. You drive each step.",
+  },
+  {
+    title: "Connect Claude Code, on your machine",
+    body: "Runs on a schedule and posts as you, within the caps, without asking each time. Use it for the steady upkeep, and the engine to choose what to work on.",
   },
 ];
 
 /**
  * Landing-page section for Connect Claude Code (the autopilot in autopilot/):
  * what it is, what runs when, how setup works, its guardrails, and how it
- * differs from the engine itself. Links to /claude-code for the setup.
+ * differs from the engine. Plain lists; the setup itself is on /claude-code.
  */
 export function ClaudeCodeSection() {
   return (
-    <section id="claude-code" className="relative scroll-mt-24 overflow-hidden border-t border-border">
-      <Backdrop className="opacity-70" />
-      <div className="relative mx-auto max-w-6xl px-6 py-24 sm:py-32">
+    <section id="claude-code" className="scroll-mt-20 border-t border-border">
+      <div className="mx-auto max-w-5xl px-6 py-20">
         {/* What it is */}
-        <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 lg:gap-16">
+        <div className="grid grid-cols-1 items-start gap-12 md:grid-cols-2">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-              <TerminalSquare className="size-3.5 text-primary" />
-              New · Connect Claude Code
-            </span>
-            <h2 className="mt-6 text-balance text-4xl leading-display font-semibold sm:text-5xl">
-              Let <span className="text-brand">your own Claude Code</span> run
-              the daily loop.
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+            <h2 className="eyebrow">Connect Claude Code</h2>
+            <p className="mt-6 text-3xl leading-heading font-semibold text-balance">
+              Let your own Claude Code run the daily loop.
+            </p>
+            <p className="mt-5 leading-relaxed text-muted-foreground">
               Finding a good issue is only the start. After that comes the
               daily work: answering reviews, fixing red CI, resolving
               conflicts, nudging PRs nobody has looked at, and finding the next
@@ -124,35 +105,26 @@ export function ClaudeCodeSection() {
               machine that run your own Claude Code in the background and do
               that work as your GitHub account.
             </p>
-            <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground">
-              <Laptop className="mt-0.5 size-4 shrink-0 text-primary" />
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               Nothing runs on our servers. The jobs use your GitHub login and
               your Claude Code plan, and this site never sees your token.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <PillLink href="/claude-code" variant="primary">
-                <TerminalSquare className="size-4" />
-                Connect Claude Code
-              </PillLink>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <ButtonLink href="/claude-code">Set it up</ButtonLink>
               <a
                 href={AUTOPILOT_DOCS}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 Read the docs <ArrowRight className="size-3.5" />
               </a>
             </div>
           </div>
 
-          {/* Terminal preview: setup, then the jobs at work */}
-          <Panel className="rounded-2xl shadow-float">
-            <PanelBar className="py-3">
-              <WindowDots className="text-panel-subtle" />
-              <span className="ml-3 text-xs text-panel-faint">
-                ~/OSS-Contributor-engine/autopilot
-              </span>
-            </PanelBar>
+          {/* Setup, then the jobs at work */}
+          <Panel>
+            <PanelBar className="text-xs text-panel-faint">~/OSS-Contributor-engine/autopilot</PanelBar>
             <div className="space-y-1.5 overflow-x-auto p-5 text-code">
               <p className="text-panel-foreground">
                 <span className="text-primary">$</span> ./setup.sh --login octocat --prs-per-day 2
@@ -171,61 +143,57 @@ export function ClaudeCodeSection() {
         </div>
 
         {/* What runs, and when */}
-        <div className="mt-24">
-          <p className="eyebrow">What runs, and when</p>
-          <div className="mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
-            {JOBS.map(({ icon: Icon, when, title, body }) => (
-              <div key={title} className="bg-card p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <Icon className="size-5 text-primary" />
-                  <span className="eyebrow text-right">
-                    {when}
-                  </span>
-                </div>
-                <h3 className="mt-5 font-medium">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+        <div className="mt-20">
+          <h3 className="eyebrow">What runs, and when</h3>
+          <dl className="mt-6 divide-y divide-border border-y border-border">
+            {JOBS.map(({ when, title, body }) => (
+              <div key={title} className="gap-6 py-5 sm:flex">
+                <dt className="font-mono text-xs text-muted-foreground sm:w-40 sm:shrink-0 sm:pt-0.5">
+                  {when}
+                </dt>
+                <dd className="mt-1 sm:mt-0">
+                  <p className="font-medium">{title}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
           <p className="mt-3 text-sm text-muted-foreground">
             Default times. Every time and cap is a setting you can change.
           </p>
         </div>
 
         {/* Setup + guardrails */}
-        <div className="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-5">
-          <div className="surface rounded-2xl p-6 sm:p-7 lg:col-span-2">
-            <p className="eyebrow">Set up in three steps</p>
+        <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <h3 className="eyebrow">Set up in three steps</h3>
             <ol className="mt-6 space-y-6">
               {STEPS.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-medium text-primary">
-                    {i + 1}
+                  <span className="font-mono text-xs leading-6 text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
                   <div>
-                    <h3 className="font-medium">{title}</h3>
+                    <p className="font-medium">{title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
                   </div>
                 </li>
               ))}
             </ol>
-            <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
+            <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
               Windows (Git Bash), macOS and Linux. The jobs are scheduled with
               Task Scheduler or cron, so they keep going with the terminal
               closed.
             </p>
           </div>
 
-          <div className="surface rounded-2xl p-6 sm:p-7 lg:col-span-3">
-            <p className="eyebrow">Guardrails built in</p>
-            <ul className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-              {GUARDRAILS.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="flex gap-3">
-                  <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
-                  <div>
-                    <h3 className="text-sm font-medium">{title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
-                  </div>
+          <div className="lg:col-span-3">
+            <h3 className="eyebrow">Guardrails built in</h3>
+            <ul className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+              {GUARDRAILS.map(({ title, body }) => (
+                <li key={title}>
+                  <p className="text-sm font-medium">{title}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
                 </li>
               ))}
             </ul>
@@ -233,26 +201,13 @@ export function ClaudeCodeSection() {
         </div>
 
         {/* How it differs from the engine */}
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="surface rounded-2xl p-6 sm:p-7">
-            <p className="eyebrow">The engine · in your browser</p>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              Finds and ranks issues, investigates one, and drafts a comment.
-              The Pilot writes a patch and opens a PR after you review the
-              diff. <span className="text-foreground">You drive each step.</span>
-            </p>
-          </div>
-          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-7">
-            <p className="eyebrow text-primary">Connect Claude Code · on your machine</p>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              Runs on a schedule and posts as you, within the caps, without
-              asking each time.{" "}
-              <span className="text-foreground">
-                Use it for the steady upkeep, and the engine to choose what to
-                work on.
-              </span>
-            </p>
-          </div>
+        <div className="mt-20 grid grid-cols-1 gap-8 border-t border-border pt-10 md:grid-cols-2">
+          {ENGINE_VS_AUTOPILOT.map(({ title, body }) => (
+            <div key={title}>
+              <p className="font-medium">{title}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

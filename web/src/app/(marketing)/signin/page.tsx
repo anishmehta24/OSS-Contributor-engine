@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Backdrop } from "@/components/backdrop";
 import { GitHubIcon } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -16,10 +15,8 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage() {
   return (
-    <div className="relative overflow-hidden">
-      <Backdrop variant="hero" />
-    <div className="relative mx-auto flex min-h-[calc(100svh-7rem)] max-w-md flex-col items-center justify-center px-6 py-12">
-      <Card className="surface w-full shadow-float">
+    <div className="mx-auto flex min-h-[calc(100svh-7rem)] max-w-md flex-col items-center justify-center px-6 py-12">
+      <Card className="surface w-full">
         <CardHeader className="space-y-3 text-center">
           <LogoMark className="mx-auto size-12" />
           <CardTitle className="text-2xl font-semibold tracking-tight">
@@ -60,7 +57,6 @@ export default function SignInPage() {
       >
         ← back to home
       </Link>
-    </div>
     </div>
   );
 }
