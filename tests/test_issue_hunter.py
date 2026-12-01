@@ -374,3 +374,17 @@ def test_config_for_profile_uses_profile_stack():
 def test_config_for_profile_falls_back_to_default_languages():
     cfg = config_for_profile(["HTML", "CSS"], [])
     assert cfg.languages == list(HunterConfig().languages)
+
+
+@pytest.mark.unit
+async def test_hunt_reports_failed_searches(session):
+    from app.tools.github import AuthError
+
+    gh = _FakeGH(repos=[], issues={})
+    gh.search_repos = AsyncMock(side_effect=AuthError("Invalid or expired GitHub token"))
+    stats = await hunt(
+        gh=gh, router=_FakeRouter("{}"), embedder=_FakeVoyage(), session=session,
+        config=_config(languages=["python", "go"]),
+    )
+    assert stats.errors == 4
+    assert stats.error_samples == ["AuthError: Invalid or expired GitHub token"]

@@ -209,6 +209,23 @@ def _resolve_gsoc_org_logins(session: Session, cfg: HunterConfig) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
+# Error bookkeeping
+# ---------------------------------------------------------------------------
+
+MAX_ERROR_SAMPLES = 3
+
+
+def note_error(stats: HuntStats | None, error: Exception) -> None:
+    """Count a failed GitHub call and keep a short sample of the message."""
+    if stats is None:
+        return
+    stats.errors += 1
+    msg = f"{type(error).__name__}: {error}"[:200]
+    if msg not in stats.error_samples and len(stats.error_samples) < MAX_ERROR_SAMPLES:
+        stats.error_samples.append(msg)
+
+
+# ---------------------------------------------------------------------------
 # Repo gate
 # ---------------------------------------------------------------------------
 
@@ -261,7 +278,7 @@ def config_for_profile(
 # ---------------------------------------------------------------------------
 
 async def discover_repos(
-    gh: GitHubClient, cfg: HunterConfig,
+    gh: GitHubClient, cfg: HunterConfig, stats: HuntStats | None = None,
 ) -> tuple[list[GHRepo], int]:
     """Run the repository searches; return gated, deduped repos plus the
     number of searches run."""
@@ -280,6 +297,7 @@ async def discover_repos(
             )
         except Exception as e:
             log.warning("repo_search_failed", query=rq.q, error=str(e))
+            note_error(stats, e)
             per_query.append([])
             continue
         per_query.append([r for r in result.items if repo_passes_gate(r, cfg)])
@@ -299,6 +317,7 @@ async def discover_repos(
 
 async def collect_repo_issues(
     gh: GitHubClient, gh_repo: GHRepo, cfg: HunterConfig,
+    stats: HuntStats | None = None,
 ) -> list[IssueCandidate]:
     """Up to `issues_per_repo` workable beginner issues from one repo:
     open, unassigned, recently active, not crowded."""
@@ -315,6 +334,7 @@ async def collect_repo_issues(
             log.warning(
                 "repo_issues_failed", repo=gh_repo.full_name, label=label, error=str(e),
             )
+            note_error(stats, e)
             continue
         for issue in issues:
             if issue.id in seen or not issue_is_workable(issue, cfg):
@@ -332,7 +352,7 @@ async def collect_repo_issues(
 async def _gather_general(
     gh: GitHubClient, session: Session, cfg: HunterConfig, stats: HuntStats,
 ) -> list[tuple[IssueCandidate, Repo]]:
-    repos, query_count = await discover_repos(gh, cfg)
+    repos, query_count = await discover_repos(gh, cfg, stats)
     stats.queries_executed = query_count
     log.info("hunt_repos_discovered", count=len(repos))
 
@@ -343,7 +363,7 @@ async def _gather_general(
         repo_row = upsert_repo(session, gh_repo)
         if (repo_row.health_score or 0.0) < REPO_HEALTH_THRESHOLD:
             continue
-        for cand in await collect_repo_issues(gh, gh_repo, cfg):
+        for cand in await collect_repo_issues(gh, gh_repo, cfg, stats):
             stats.issues_seen += 1
             kept.append((cand, repo_row))
             if len(kept) >= cfg.max_total_issues:
@@ -360,6 +380,7 @@ async def collect_candidates(
     config: HunterConfig,
     *,
     gsoc_org_logins: list[str] | None = None,
+    stats: HuntStats | None = None,
 ) -> tuple[list[IssueCandidate], int]:
     """Run the org-scoped issue searches (GSoC mode); return deduped
     candidates + total query count."""
@@ -382,6 +403,7 @@ async def collect_candidates(
             )
         except Exception as e:
             log.warning("search_failed", query=query, error=str(e))
+            note_error(stats, e)
             continue
 
         for issue in result.items:
@@ -410,7 +432,7 @@ async def _gather_gsoc(
         )
 
     candidates, query_count = await collect_candidates(
-        gh, cfg, gsoc_org_logins=gsoc_org_logins
+        gh, cfg, gsoc_org_logins=gsoc_org_logins, stats=stats,
     )
     stats.queries_executed = query_count
     stats.issues_seen = len(candidates)

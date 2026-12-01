@@ -77,6 +77,9 @@ class HuntStats(BaseModel):
     embeddings_generated: int = 0
     difficulty_calls: int = 0
     errors: int = 0
+    # First few distinct error messages, so a hunt that found nothing says
+    # why (expired token, rate limit) in the admin response.
+    error_samples: list[str] = Field(default_factory=list)
     started_at: datetime
     finished_at: datetime | None = None
 
