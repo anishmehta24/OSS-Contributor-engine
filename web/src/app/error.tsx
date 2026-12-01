@@ -27,7 +27,7 @@ export default function RootError({
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-16">
       <div className="max-w-lg space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
           <AlertTriangle className="size-6" />
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">

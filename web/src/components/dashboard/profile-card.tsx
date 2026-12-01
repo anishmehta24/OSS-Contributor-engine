@@ -10,7 +10,7 @@ export async function ProfileCard() {
   return (
     <section className="flex h-full flex-col rounded-xl border border-border bg-card p-6">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.15em] text-muted-foreground">
+        <p className="eyebrow flex items-center gap-2">
           <Brain className="size-3.5" />
           Your profile
         </p>
@@ -46,7 +46,7 @@ export async function ProfileCard() {
 function ChipRow({ label, items }: { label: string; items: string[] }) {
   return (
     <div>
-      <p className="mb-2 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="eyebrow mb-2">
         {label}
       </p>
       {items.length > 0 ? (

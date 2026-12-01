@@ -27,9 +27,9 @@ export function PilotFailed({
 
   return (
     <div className="space-y-3">
-      <Card className="border-amber-500/30 bg-amber-500/5">
+      <Card className="border-warning/30 bg-warning/5">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2 text-amber-600 dark:text-amber-500">
+          <CardTitle className="text-base flex items-center gap-2 text-warning">
             <AlertTriangle className="size-4" />
             {isRejected
               ? "Autonomous pilot couldn't produce a working patch"

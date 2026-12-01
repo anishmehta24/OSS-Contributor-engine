@@ -7,7 +7,8 @@
  * and single-quoted for bash.
  */
 
-export const REPO_URL = "https://github.com/anishmehta24/OSS-Contributor-engine";
+import { REPO_URL } from "@/lib/site";
+
 export const AUTOPILOT_DOCS = `${REPO_URL}/tree/main/autopilot#readme`;
 
 export type Os = "windows" | "macos" | "linux";

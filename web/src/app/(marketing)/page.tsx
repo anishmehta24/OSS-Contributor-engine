@@ -13,11 +13,13 @@ import {
   Wand2,
 } from "lucide-react";
 import { fapi } from "@/lib/api/server";
+import { REPO_URL } from "@/lib/site";
+import { Backdrop } from "@/components/backdrop";
 import { GitHubIcon } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
+import { Panel, PanelBar, WindowDots } from "@/components/panel";
+import { PillLink } from "@/components/pill-link";
 import { ClaudeCodeSection } from "@/components/marketing/claude-code-section";
-
-const GITHUB_URL = "https://github.com/anishmehta24/OSS-Contributor-engine";
 
 const FEATURES = [
   {
@@ -69,6 +71,25 @@ const MOCK_MATCHES = [
 
 const SCORE_LABELS = ["skill", "health", "fresh", "difficulty", "impact"];
 
+/** Profile chips in the bento; the first `PROFILE_TOP` are highlighted. */
+const PROFILE_CHIPS = ["Python", "TypeScript", "React", "FastAPI", "Next.js", "pydantic", "backend", "AI agents"];
+const PROFILE_TOP = 2;
+
+const AGENT_STEPS = [
+  { agent: "Code Explorer", note: "mapped 18 files · entry point found", done: true },
+  { agent: "History Scanner", note: "3 related commits · 1 prior PR", done: true },
+  { agent: "Approach Synth", note: "drafted a 4-step plan", done: true },
+  { agent: "Pitch Writer", note: "composing comment…", done: false },
+];
+
+const MOCK_NAV = [
+  { icon: LayoutDashboard, label: "Dashboard", active: false },
+  { icon: ListOrdered, label: "Matches", active: true },
+  { icon: Sparkles, label: "Investigations", active: false },
+  { icon: MessageSquareText, label: "Pitches", active: false },
+  { icon: TerminalSquare, label: "Claude Code", active: false },
+];
+
 export default async function LandingPage() {
   // Live numbers, best-effort: a broken backend must not break the page.
   const [stats, cost] = await Promise.all([
@@ -81,8 +102,7 @@ export default async function LandingPage() {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 -top-24" />
-        <div aria-hidden className="bg-glow pointer-events-none absolute inset-x-0 -top-40 h-[720px]" />
+        <Backdrop variant="hero" />
 
         <div className="relative mx-auto max-w-6xl px-6 pt-16 pb-20 sm:pt-24">
           <div className="mx-auto max-w-3xl text-center">
@@ -96,10 +116,10 @@ export default async function LandingPage() {
               <span className="truncate text-muted-foreground transition-colors group-hover:text-foreground">
                 Connect Claude Code: your daily open-source loop, on autopilot
               </span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </Link>
 
-            <h1 className="mt-8 text-balance text-5xl leading-[1.02] font-semibold sm:text-7xl">
+            <h1 className="mt-8 text-balance text-5xl leading-display font-semibold sm:text-7xl">
               <span className="text-fade">Open-source issues</span>
               <br />
               that <span className="text-brand">fit your skills.</span>
@@ -112,36 +132,30 @@ export default async function LandingPage() {
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/signin"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-sm transition-opacity hover:opacity-85 sm:w-auto"
-              >
-                <GitHubIcon className="h-4 w-4" />
+              <PillLink href="/signin" block className="shadow-sm">
+                <GitHubIcon className="size-4" />
                 Sign in with GitHub
-              </Link>
-              <Link
-                href="/claude-code"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-6 text-sm font-medium backdrop-blur transition-colors hover:border-primary/50 hover:bg-primary/10 sm:w-auto"
-              >
-                <TerminalSquare className="h-4 w-4 text-primary" />
+              </PillLink>
+              <PillLink href="/claude-code" variant="outline" block>
+                <TerminalSquare className="size-4 text-primary" />
                 Connect Claude Code
-              </Link>
+              </PillLink>
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
               <a
-                href={GITHUB_URL}
+                href={REPO_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
               >
-                <GitHubIcon className="h-3.5 w-3.5" />
+                <GitHubIcon className="size-3.5" />
                 Star on GitHub
               </a>
               <Link
                 href="#how-it-works"
                 className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
               >
-                See how it works <ArrowRight className="h-3.5 w-3.5" />
+                See how it works <ArrowRight className="size-3.5" />
               </Link>
             </div>
           </div>
@@ -165,7 +179,7 @@ export default async function LandingPage() {
       {/* Features: Linear-style columns with hairline dividers */}
       <section id="features" className="scroll-mt-24">
         <div className="mx-auto max-w-6xl px-6 py-24 sm:py-32">
-          <h2 className="max-w-3xl text-3xl leading-[1.1] font-semibold sm:text-5xl">
+          <h2 className="max-w-3xl text-3xl leading-heading font-semibold sm:text-5xl">
             Built like a small engineering team.{" "}
             <span className="text-muted-foreground">
               Five agents, each with one job, take an issue from search to a
@@ -178,7 +192,7 @@ export default async function LandingPage() {
                 key={title}
                 className={`border-border py-8 sm:px-6 ${i > 0 ? "lg:border-l" : "lg:pl-0"} ${i % 2 === 1 ? "sm:border-l lg:border-l" : ""} ${i >= 2 ? "sm:border-t lg:border-t-0" : ""}`}
               >
-                <Icon className="h-5 w-5 text-primary" />
+                <Icon className="size-5 text-primary" />
                 <h3 className="mt-5 font-medium">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
               </div>
@@ -191,7 +205,7 @@ export default async function LandingPage() {
       <section id="how-it-works" className="scroll-mt-24 border-t border-border">
         <div className="mx-auto max-w-6xl px-6 py-24 sm:py-32">
           <p className="eyebrow">How it works</p>
-          <h2 className="mt-4 max-w-3xl text-3xl leading-[1.1] font-semibold sm:text-5xl">
+          <h2 className="mt-4 max-w-3xl text-3xl leading-heading font-semibold sm:text-5xl">
             From your GitHub to a pull request.{" "}
             <span className="text-muted-foreground">
               Every step is visible, scored and yours to change.
@@ -230,20 +244,18 @@ export default async function LandingPage() {
               body="Your languages, frameworks and domains, read from the code you've shipped."
             >
               <div className="flex flex-wrap gap-1.5">
-                {["Python", "TypeScript", "React", "FastAPI", "Next.js", "pydantic", "backend", "AI agents"].map(
-                  (chip, i) => (
-                    <span
-                      key={chip}
-                      className={`rounded-full border px-2.5 py-1 font-mono text-[0.7rem] ${
-                        i < 2
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-border text-muted-foreground"
-                      }`}
-                    >
-                      {chip}
-                    </span>
-                  ),
-                )}
+                {PROFILE_CHIPS.map((chip, i) => (
+                  <span
+                    key={chip}
+                    className={`rounded-full border px-2.5 py-1 font-mono text-2xs ${
+                      i < PROFILE_TOP
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    {chip}
+                  </span>
+                ))}
               </div>
               <div className="mt-4 rounded-xl border border-border bg-background/60 p-3">
                 <p className="eyebrow">Experience</p>
@@ -268,7 +280,7 @@ export default async function LandingPage() {
                   open a PR?
                 </p>
                 <div className="mt-3 flex items-center gap-2 text-xs">
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  <Check className="size-3.5 text-success" />
                   <span>Tone check passed</span>
                 </div>
               </div>
@@ -280,40 +292,35 @@ export default async function LandingPage() {
               title="A team of agents, working the issue"
               body="Send any match to the investigator. Four specialists read the issue, map the repo, scan its history and write an approach you can follow."
             >
-              <div className="rounded-xl border border-white/10 bg-[var(--panel)] p-4 font-mono text-[0.78rem] text-white/60">
+              <Panel className="p-4 text-code">
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-primary" />
                   </span>
-                  <span className="text-white/90">Investigating pandas-dev/pandas#61204</span>
-                  <span className="ml-auto text-white/40">~15s</span>
+                  <span className="text-panel-foreground">Investigating pandas-dev/pandas#61204</span>
+                  <span className="ml-auto text-panel-faint">~15s</span>
                 </div>
                 <div className="space-y-2">
-                  {[
-                    ["Code Explorer", "mapped 18 files · entry point found", true],
-                    ["History Scanner", "3 related commits · 1 prior PR", true],
-                    ["Approach Synth", "drafted a 4-step plan", true],
-                    ["Pitch Writer", "composing comment…", false],
-                  ].map(([agent, note, done]) => (
-                    <div key={agent as string} className="flex items-center gap-3">
+                  {AGENT_STEPS.map(({ agent, note, done }) => (
+                    <div key={agent} className="flex items-center gap-3">
                       <span
-                        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full ${
-                          done ? "bg-primary/25 text-primary" : "bg-white/10 text-white/50"
+                        className={`grid size-4 shrink-0 place-items-center rounded-full ${
+                          done ? "bg-primary/25 text-primary" : "bg-panel-subtle text-panel-muted"
                         }`}
                       >
                         {done ? (
-                          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                          <Check className="size-2.5" strokeWidth={3} />
                         ) : (
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+                          <span className="size-1.5 animate-pulse rounded-full bg-current" />
                         )}
                       </span>
-                      <span className="text-white/90">{agent as string}</span>
-                      <span className="ml-auto truncate text-white/40">{note as string}</span>
+                      <span className="text-panel-foreground">{agent}</span>
+                      <span className="ml-auto truncate text-panel-faint">{note}</span>
                     </div>
                   ))}
                 </div>
-              </div>
+              </Panel>
             </BentoCard>
 
             <BentoCard
@@ -323,25 +330,25 @@ export default async function LandingPage() {
               body="Run it locally and the Pilot writes the patch in a Docker sandbox, runs the project's tests, and opens the pull request from your account once you approve the diff."
               horizontal
             >
-              <div className="overflow-hidden rounded-xl border border-white/10 bg-[var(--panel)] font-mono text-[0.75rem]">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-white/50">
+              <Panel className="text-xs">
+                <PanelBar className="justify-between py-2">
                   <span>pandas/_libs/tslibs/offsets.pyx</span>
-                  <span className="text-emerald-400">+3 −1</span>
-                </div>
+                  <span className="text-success">+3 −1</span>
+                </PanelBar>
                 <div className="space-y-0.5 p-3 leading-relaxed">
-                  <p className="text-white/40">  if not match:</p>
-                  <p className="bg-red-500/10 text-red-300">−     raise ValueError(INVALID_FREQ_ERR_MSG)</p>
-                  <p className="bg-emerald-500/10 text-emerald-300">+     raise ValueError(</p>
-                  <p className="bg-emerald-500/10 text-emerald-300">+         INVALID_FREQ_ERR_MSG.format(freq))</p>
+                  <p className="text-panel-faint">  if not match:</p>
+                  <p className="bg-diff-del/10 text-diff-del">−     raise ValueError(INVALID_FREQ_ERR_MSG)</p>
+                  <p className="bg-diff-add/10 text-diff-add">+     raise ValueError(</p>
+                  <p className="bg-diff-add/10 text-diff-add">+         INVALID_FREQ_ERR_MSG.format(freq))</p>
                 </div>
-                <div className="flex items-center gap-2 border-t border-white/10 px-4 py-2 text-white/60">
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <div className="flex items-center gap-2 border-t border-panel-border px-4 py-2">
+                  <Check className="size-3.5 text-success" />
                   412 tests passed
                   <span className="ml-auto rounded-full bg-primary/20 px-2 py-0.5 text-primary">
                     PR opened
                   </span>
                 </div>
-              </div>
+              </Panel>
             </BentoCard>
           </div>
         </div>
@@ -352,10 +359,10 @@ export default async function LandingPage() {
 
       {/* Closing CTA */}
       <section className="relative overflow-hidden border-t border-border">
-        <div aria-hidden className="bg-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
+        <Backdrop />
         <div className="relative mx-auto max-w-6xl px-6 py-28 text-center sm:py-36">
           <LogoMark className="mx-auto size-12" />
-          <h2 className="mx-auto mt-8 max-w-2xl text-balance text-4xl leading-[1.05] font-semibold sm:text-6xl">
+          <h2 className="mx-auto mt-8 max-w-2xl text-balance text-4xl leading-display font-semibold sm:text-6xl">
             <span className="text-fade">Find your next contribution.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-md text-muted-foreground">
@@ -363,21 +370,13 @@ export default async function LandingPage() {
             that want your help.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/signin"
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-opacity hover:opacity-85 sm:w-auto"
-            >
-              <GitHubIcon className="h-4 w-4" />
+            <PillLink href="/signin" block>
+              <GitHubIcon className="size-4" />
               Get started
-            </Link>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-border px-6 text-sm font-medium transition-colors hover:bg-muted/60 sm:w-auto"
-            >
+            </PillLink>
+            <PillLink href={REPO_URL} external variant="outline" block>
               View source
-            </a>
+            </PillLink>
           </div>
         </div>
       </section>
@@ -389,42 +388,28 @@ export default async function LandingPage() {
 function ProductShot() {
   return (
     <div className="relative mx-auto mt-16 max-w-5xl sm:mt-20">
-      <div
-        aria-hidden
-        className="absolute -inset-x-8 -top-8 bottom-1/2 rounded-[40px] bg-[radial-gradient(ellipse_at_top,var(--glow),transparent_70%)] blur-2xl"
-      />
-      <div className="relative rounded-2xl border border-border bg-card/40 p-1.5 shadow-[0_40px_120px_-40px_rgb(0_0_0/0.6)] backdrop-blur">
+      <div aria-hidden className="bg-glow absolute -inset-x-8 -top-8 bottom-1/2 rounded-4xl blur-2xl" />
+      <div className="relative rounded-2xl border border-border bg-card/40 p-1.5 shadow-float backdrop-blur">
         <div className="overflow-hidden rounded-xl border border-border bg-background">
           <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
-            <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
-            <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
-            <span className="mx-auto rounded-md border border-border bg-muted/40 px-3 py-0.5 font-mono text-[0.7rem] text-muted-foreground">
+            <WindowDots className="text-muted-foreground/25" />
+            <span className="mx-auto rounded-md border border-border bg-muted/40 px-3 py-0.5 font-mono text-2xs text-muted-foreground">
               oss-engine / matches
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)]">
-            <aside className="hidden border-r border-border p-3 md:block">
-              {[
-                [LayoutDashboard, "Dashboard", false],
-                [ListOrdered, "Matches", true],
-                [Sparkles, "Investigations", false],
-                [MessageSquareText, "Pitches", false],
-                [TerminalSquare, "Claude Code", false],
-              ].map(([Icon, label, active]) => {
-                const I = Icon as typeof LayoutDashboard;
-                return (
-                  <div
-                    key={label as string}
-                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${
-                      active ? "bg-muted text-foreground" : "text-muted-foreground"
-                    }`}
-                  >
-                    <I className="h-4 w-4" />
-                    {label as string}
-                  </div>
-                );
-              })}
+          <div className="grid grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
+            <aside className="hidden w-50 border-r border-border p-3 md:block">
+              {MOCK_NAV.map(({ icon: Icon, label, active }) => (
+                <div
+                  key={label}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${
+                    active ? "bg-muted text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </div>
+              ))}
             </aside>
             <div className="p-4 text-left sm:p-6">
               <div className="flex items-center justify-between">
@@ -434,7 +419,7 @@ function ProductShot() {
                     Ranked for Python · TypeScript · React
                   </p>
                 </div>
-                <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[0.7rem] text-muted-foreground">
+                <span className="rounded-full border border-border px-2.5 py-1 font-mono text-2xs text-muted-foreground">
                   difficulty: any
                 </span>
               </div>
@@ -478,7 +463,7 @@ function ScoreBars({ values }: { values: number[] }) {
           <div className="h-1 overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-primary" style={{ width: `${v * 100}%` }} />
           </div>
-          <p className="mt-1 hidden font-mono text-[0.6rem] tracking-wide text-muted-foreground uppercase sm:block">
+          <p className="mt-1 hidden font-mono text-3xs tracking-wide text-muted-foreground uppercase sm:block">
             {SCORE_LABELS[i]}
           </p>
         </div>
@@ -509,7 +494,7 @@ function BentoCard({
       } ${className}`}
     >
       <div>
-        <Icon className="h-5 w-5 text-primary" />
+        <Icon className="size-5 text-primary" />
         <h3 className="mt-4 text-lg font-medium">{title}</h3>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{body}</p>
       </div>
@@ -522,9 +507,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col items-center border-border px-4 py-8 text-center odd:border-r sm:border-r sm:last:border-r-0">
       <dt className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{value}</dt>
-      <dd className="mt-1.5 font-mono text-[0.68rem] tracking-wide text-muted-foreground uppercase">
-        {label}
-      </dd>
+      <dd className="eyebrow mt-1.5">{label}</dd>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Bot, Check, Copy, Plus, TerminalSquare, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Panel, PanelBar } from "@/components/panel";
 import {
   PREREQS,
   SIGN_IN,
@@ -248,7 +249,7 @@ export function AutopilotSetup({
 }
 
 const labelClass =
-  "mb-2 block font-mono text-[0.65rem] uppercase tracking-[0.15em] text-muted-foreground";
+  "eyebrow mb-2 block";
 const inputClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-invalid:border-destructive";
 
@@ -362,30 +363,25 @@ function CodeBlock({
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-lg border border-white/10 bg-[var(--panel)]",
-        className,
-      )}
-    >
-      <div className="flex justify-end border-b border-white/10 px-2 py-1.5">
+    <Panel className={cn("rounded-lg", className)}>
+      <PanelBar className="justify-end px-2 py-1.5">
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-sans text-xs font-medium text-panel-muted transition-colors hover:bg-panel-subtle hover:text-panel-foreground"
         >
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
           {copied ? "Copied" : copyLabel}
         </button>
-      </div>
+      </PanelBar>
       <pre
         className={cn(
-          "overflow-x-auto p-4 font-mono text-[0.8rem] leading-relaxed text-white/90",
+          "overflow-x-auto p-4 text-code text-panel-foreground",
           wrap && "whitespace-pre-wrap break-words",
         )}
       >
         {code}
       </pre>
-    </div>
+    </Panel>
   );
 }

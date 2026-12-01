@@ -19,7 +19,7 @@ export default async function DirectPilotPage({
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <header className="mb-6 border-b border-border pb-6">
-        <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        <p className="eyebrow flex items-center gap-2">
           <Rocket className="size-3.5" />
           Direct Pilot
         </p>

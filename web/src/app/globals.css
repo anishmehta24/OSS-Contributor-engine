@@ -48,6 +48,39 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Status colors: use these, never raw palette shades in components. */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-diff-add: var(--diff-add);
+  --color-diff-del: var(--diff-del);
+
+  /* Always-dark surfaces: terminals, logs, code blocks. */
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-faint: var(--panel-faint);
+  --color-panel-border: var(--panel-border);
+  --color-panel-subtle: var(--panel-subtle);
+  --color-overlay: var(--overlay);
+
+  /* Elevation. */
+  --shadow-float: 0 40px 120px -40px var(--shadow-color);
+  --shadow-bar: 0 8px 30px -12px var(--shadow-color-soft);
+  --shadow-glow: 0 8px 24px -8px var(--glow);
+}
+
+/* Type scale below text-xs, plus display line heights. */
+@theme {
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.6;
+  --leading-display: 1.04;
+  --leading-heading: 1.1;
 }
 
 
@@ -90,10 +123,40 @@
   --sidebar-border: oklch(0.915 0.004 286);
   --sidebar-ring: oklch(0.54 0.22 290);
 
-  /* Decorative layers (grid lines, glow, panels that stay dark). */
+  --success: oklch(0.6 0.15 163);
+  --warning: oklch(0.67 0.18 58);
+  --info: oklch(0.59 0.16 242);
+  --diff-add: oklch(0.5 0.12 165);
+  --diff-del: oklch(0.51 0.19 16);
+
+  /* Accent words in headings (.text-brand). */
+  --brand-from: oklch(0.55 0.22 300);
+  --brand-via: oklch(0.5 0.23 290);
+  --brand-to: oklch(0.48 0.2 265);
+
+  /* Decorative layers. */
   --grid-line: oklch(0.17 0.006 285 / 6%);
+  --grid-size: 3.5rem;
   --glow: oklch(0.62 0.2 290 / 22%);
+  --shadow-color: oklch(0.25 0.03 285 / 22%);
+  --shadow-color-soft: oklch(0.25 0.03 285 / 10%);
+  --overlay: oklch(0 0 0 / 10%);
+
+  /* Panels stay dark in both themes. */
   --panel: oklch(0.16 0.006 285);
+  --panel-foreground: oklch(1 0 0 / 90%);
+  --panel-muted: oklch(1 0 0 / 60%);
+  --panel-faint: oklch(1 0 0 / 40%);
+  --panel-border: oklch(1 0 0 / 10%);
+  --panel-subtle: oklch(1 0 0 / 12%);
+
+  /* The logo tile. Theme-independent; src/app/icon.svg uses the same stops. */
+  --logo-from: oklch(0.74 0.15 295);
+  --logo-via: oklch(0.57 0.23 290);
+  --logo-to: oklch(0.5 0.22 275);
+  --logo-glyph: oklch(1 0 0);
+  --logo-highlight: oklch(1 0 0 / 30%);
+  --logo-shadow: oklch(0.55 0.22 290 / 60%);
 }
 
 .dark {
@@ -129,9 +192,33 @@
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.62 0.2 290);
 
+  --brand-from: oklch(0.78 0.13 300);
+  --brand-via: oklch(0.66 0.2 290);
+  --brand-to: oklch(0.62 0.18 265);
+
   --grid-line: oklch(1 0 0 / 5%);
   --glow: oklch(0.6 0.22 290 / 30%);
+  --shadow-color: oklch(0 0 0 / 60%);
+  --shadow-color-soft: oklch(0 0 0 / 25%);
   --panel: oklch(0.155 0.005 285);
+}
+
+/*
+ * Colors that must read on a dark background: the dark theme, and panels
+ * (which stay dark in light mode too).
+ */
+.dark,
+.panel {
+  --success: oklch(0.77 0.17 163);
+  --warning: oklch(0.83 0.17 80);
+  --info: oklch(0.75 0.16 233);
+  --diff-add: oklch(0.85 0.14 165);
+  --diff-del: oklch(0.81 0.12 12);
+}
+
+.panel {
+  --primary: oklch(0.62 0.2 290);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -161,7 +248,29 @@
     letter-spacing: -0.015em;
   }
   ::selection {
-    background: oklch(0.62 0.2 290 / 35%);
+    background: color-mix(in oklch, var(--primary) 35%, transparent);
+  }
+  /*
+   * Tailwind v4 gives buttons the default arrow cursor. Anything that can be
+   * clicked shows a pointer; disabled controls keep their own cursor.
+   */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="combobox"],
+  summary,
+  label[for],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
   }
 }
 
@@ -171,8 +280,8 @@
     background-image:
       linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+    background-size: var(--grid-size) var(--grid-size);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 40%, transparent 100%);
   }
 
   /* Soft violet light from above, for heroes and CTAs. */
@@ -200,23 +309,28 @@
   .text-brand {
     background: linear-gradient(
       100deg,
-      oklch(0.78 0.13 300) 0%,
-      oklch(0.66 0.2 290) 50%,
-      oklch(0.62 0.18 265) 100%
+      var(--brand-from) 0%,
+      var(--brand-via) 50%,
+      var(--brand-to) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
-  :root:not(.dark) .text-brand {
+
+  /* The violet tile behind the logo glyph (see components/logo.tsx). */
+  .logo-tile {
+    color: var(--logo-glyph);
     background: linear-gradient(
-      100deg,
-      oklch(0.55 0.22 300) 0%,
-      oklch(0.5 0.23 290) 50%,
-      oklch(0.48 0.2 265) 100%
+      140deg,
+      var(--logo-from) 0%,
+      var(--logo-via) 55%,
+      var(--logo-to) 100%
     );
-    -webkit-background-clip: text;
-    background-clip: text;
+    border-radius: 28%;
+    box-shadow:
+      inset 0 1px 0 var(--logo-highlight),
+      0 4px 14px -4px var(--logo-shadow);
   }
 
   /* Card with a thin highlight along its top edge. */
@@ -231,7 +345,8 @@
   /* Small mono caps label above sections. */
   .eyebrow {
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
     text-transform: uppercase;
     letter-spacing: 0.16em;
     color: var(--muted-foreground);

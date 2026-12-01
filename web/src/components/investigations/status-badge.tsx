@@ -19,12 +19,12 @@ const META: Record<
   completed: {
     Icon: CheckCircle2,
     label: "completed",
-    cls: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
+    cls: "bg-success/15 text-success border-success/30",
   },
   failed: {
     Icon: XCircle,
     label: "failed",
-    cls: "bg-rose-500/15 text-rose-500 border-rose-500/30",
+    cls: "bg-destructive/15 text-destructive border-destructive/30",
   },
 };
 

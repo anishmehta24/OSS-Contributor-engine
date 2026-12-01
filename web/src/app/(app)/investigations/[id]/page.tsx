@@ -115,9 +115,9 @@ export default async function InvestigationDetailPage({
       )}
 
       {inv.status === "failed" && (
-        <Card className="border-rose-500/30 bg-rose-500/5">
+        <Card className="border-destructive/30 bg-destructive/5">
           <CardHeader>
-            <CardTitle className="text-base text-rose-500">
+            <CardTitle className="text-base text-destructive">
               Investigation failed
             </CardTitle>
           </CardHeader>

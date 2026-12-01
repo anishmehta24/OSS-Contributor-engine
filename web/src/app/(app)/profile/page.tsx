@@ -16,9 +16,9 @@ import { ReProfileButton } from "@/components/profile/re-profile-button";
 export const metadata: Metadata = { title: "Profile" };
 
 const EXPERIENCE_STYLE = {
-  junior: "bg-sky-500/15 text-sky-500 border-sky-500/30",
+  junior: "bg-info/15 text-info border-info/30",
   mid: "bg-primary/15 text-primary border-primary/30",
-  senior: "bg-amber-500/15 text-amber-500 border-amber-500/30",
+  senior: "bg-warning/15 text-warning border-warning/30",
 } as const;
 
 function formatProfiled(iso: string): string {

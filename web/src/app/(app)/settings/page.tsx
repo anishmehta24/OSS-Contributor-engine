@@ -91,9 +91,9 @@ export default async function SettingsPage() {
         <Separator />
 
         {/* Danger zone */}
-        <Card className="border-rose-500/30">
+        <Card className="border-destructive/30">
           <CardHeader>
-            <CardTitle className="text-base text-rose-500">
+            <CardTitle className="text-base text-destructive">
               Danger zone
             </CardTitle>
             <CardDescription>

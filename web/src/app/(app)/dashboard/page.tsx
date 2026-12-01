@@ -15,7 +15,7 @@ export default async function DashboardPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       {/* Editorial header */}
       <header className="mb-8 border-b border-border pb-6">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        <p className="eyebrow">
           Dashboard
         </p>
         <h1 className="mt-3 text-3xl font-medium sm:text-4xl">
@@ -71,7 +71,7 @@ async function QuickStats() {
     <dl className="grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-4 sm:divide-y-0">
       {cells.map((c) => (
         <div key={c.label} className="px-5 py-5">
-          <dt className="font-mono text-[0.65rem] uppercase tracking-[0.15em] text-muted-foreground">
+          <dt className="eyebrow">
             {c.label}
           </dt>
           <dd className="mt-2 font-heading text-2xl font-medium tabular-nums">

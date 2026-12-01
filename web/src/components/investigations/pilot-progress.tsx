@@ -90,7 +90,7 @@ export function PilotProgress({
           {stages.map((s, i) => (
             <li key={i} className="flex items-center gap-2">
               {s.done ? (
-                <CheckCircle2 className="size-4 text-emerald-500" />
+                <CheckCircle2 className="size-4 text-success" />
               ) : (
                 <Loader2 className="size-4 text-primary animate-spin" />
               )}

@@ -19,7 +19,7 @@ export async function AppFooter() {
         <div className="flex items-center gap-2">
           <span
             className={`inline-block size-2 rounded-full ${
-              apiOk ? "bg-emerald-500" : "bg-muted-foreground/40"
+              apiOk ? "bg-success" : "bg-muted-foreground/40"
             }`}
             aria-hidden
           />

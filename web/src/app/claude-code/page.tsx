@@ -87,7 +87,7 @@ export default async function ClaudeCodePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       <header className="mb-8 border-b border-border pb-8">
-        <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        <p className="eyebrow flex items-center gap-2">
           <TerminalSquare className="size-3.5" />
           Connect Claude Code
         </p>
@@ -108,9 +108,9 @@ export default async function ClaudeCodePage() {
           <div key={title} className="bg-card p-5">
             <div className="flex items-center justify-between">
               <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="size-[18px]" />
+                <Icon className="size-4.5" />
               </span>
-              <span className="font-mono text-[0.65rem] uppercase tracking-[0.15em] text-muted-foreground">
+              <span className="eyebrow">
                 {when}
               </span>
             </div>

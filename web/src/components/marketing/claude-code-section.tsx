@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   ArrowRight,
   CalendarClock,
@@ -15,6 +14,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { AUTOPILOT_DOCS } from "@/lib/autopilot";
+import { Backdrop } from "@/components/backdrop";
+import { Panel, PanelBar, WindowDots } from "@/components/panel";
+import { PillLink } from "@/components/pill-link";
 
 const JOBS = [
   {
@@ -58,7 +60,7 @@ const STEPS = [
   },
 ];
 
-const code = (c: string) => <code className="font-mono text-[0.8rem] text-foreground">{c}</code>;
+const code = (c: string) => <code className="font-mono text-code text-foreground">{c}</code>;
 
 const GUARDRAILS: { icon: typeof Gauge; title: string; body: React.ReactNode }[] = [
   {
@@ -101,16 +103,16 @@ const GUARDRAILS: { icon: typeof Gauge; title: string; body: React.ReactNode }[]
 export function ClaudeCodeSection() {
   return (
     <section id="claude-code" className="relative scroll-mt-24 overflow-hidden border-t border-border">
-      <div aria-hidden className="bg-glow pointer-events-none absolute inset-x-0 top-0 h-[600px] opacity-70" />
+      <Backdrop className="opacity-70" />
       <div className="relative mx-auto max-w-6xl px-6 py-24 sm:py-32">
         {/* What it is */}
         <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 lg:gap-16">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-              <TerminalSquare className="h-3.5 w-3.5 text-primary" />
+              <TerminalSquare className="size-3.5 text-primary" />
               New · Connect Claude Code
             </span>
-            <h2 className="mt-6 text-balance text-4xl leading-[1.05] font-semibold sm:text-5xl">
+            <h2 className="mt-6 text-balance text-4xl leading-display font-semibold sm:text-5xl">
               Let <span className="text-brand">your own Claude Code</span> run
               the daily loop.
             </h2>
@@ -123,54 +125,49 @@ export function ClaudeCodeSection() {
               that work as your GitHub account.
             </p>
             <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground">
-              <Laptop className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <Laptop className="mt-0.5 size-4 shrink-0 text-primary" />
               Nothing runs on our servers. The jobs use your GitHub login and
               your Claude Code plan, and this site never sees your token.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link
-                href="/claude-code"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-[0_8px_24px_-8px_var(--glow)] transition-colors hover:bg-primary/90"
-              >
-                <TerminalSquare className="h-4 w-4" />
+              <PillLink href="/claude-code" variant="primary">
+                <TerminalSquare className="size-4" />
                 Connect Claude Code
-              </Link>
+              </PillLink>
               <a
                 href={AUTOPILOT_DOCS}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
               >
-                Read the docs <ArrowRight className="h-3.5 w-3.5" />
+                Read the docs <ArrowRight className="size-3.5" />
               </a>
             </div>
           </div>
 
           {/* Terminal preview: setup, then the jobs at work */}
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--panel)] shadow-[0_40px_100px_-40px_rgb(0_0_0/0.7)]">
-            <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-              <span className="h-3 w-3 rounded-full bg-white/15" />
-              <span className="h-3 w-3 rounded-full bg-white/15" />
-              <span className="h-3 w-3 rounded-full bg-white/15" />
-              <span className="ml-3 font-mono text-xs text-white/40">
+          <Panel className="rounded-2xl shadow-float">
+            <PanelBar className="py-3">
+              <WindowDots className="text-panel-subtle" />
+              <span className="ml-3 text-xs text-panel-faint">
                 ~/OSS-Contributor-engine/autopilot
               </span>
-            </div>
-            <div className="space-y-1.5 overflow-x-auto p-5 font-mono text-[0.78rem] leading-relaxed text-white/60">
-              <p className="text-white/90">
+            </PanelBar>
+            <div className="space-y-1.5 overflow-x-auto p-5 text-code">
+              <p className="text-panel-foreground">
                 <span className="text-primary">$</span> ./setup.sh --login octocat --prs-per-day 2
               </p>
               <p>  ok  git, Python 3.12, gh (octocat), Claude Code</p>
               <p>  wrote local/config.sh, scheduled 5 jobs</p>
-              <p className="pt-2 text-white/90">
+              <p className="pt-2 text-panel-foreground">
                 <span className="text-primary">$</span> ./watch.sh
               </p>
               <p>[08:00] reviews: 1 item needs attention</p>
-              <p>[08:04] <span className="text-white/90">GITHUB&gt;</span> git push, gh pr comment 238</p>
+              <p>[08:04] <span className="text-panel-foreground">GITHUB&gt;</span> git push, gh pr comment 238</p>
               <p>[09:00] status: digest written, 2 merged</p>
               <p>[10:12] contribute: tests pass, opened widgets#241</p>
             </div>
-          </div>
+          </Panel>
         </div>
 
         {/* What runs, and when */}
@@ -180,8 +177,8 @@ export function ClaudeCodeSection() {
             {JOBS.map(({ icon: Icon, when, title, body }) => (
               <div key={title} className="bg-card p-6">
                 <div className="flex items-center justify-between gap-3">
-                  <Icon className="h-5 w-5 text-primary" />
-                  <span className="text-right font-mono text-[0.65rem] uppercase tracking-[0.12em] text-muted-foreground">
+                  <Icon className="size-5 text-primary" />
+                  <span className="eyebrow text-right">
                     {when}
                   </span>
                 </div>
@@ -202,7 +199,7 @@ export function ClaudeCodeSection() {
             <ol className="mt-6 space-y-6">
               {STEPS.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-medium text-primary">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-medium text-primary">
                     {i + 1}
                   </span>
                   <div>
@@ -224,7 +221,7 @@ export function ClaudeCodeSection() {
             <ul className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
               {GUARDRAILS.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex gap-3">
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
                     <h3 className="text-sm font-medium">{title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
@@ -245,8 +242,8 @@ export function ClaudeCodeSection() {
               diff. <span className="text-foreground">You drive each step.</span>
             </p>
           </div>
-          <div className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-6 sm:p-7">
-            <p className="eyebrow !text-primary">Connect Claude Code · on your machine</p>
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-7">
+            <p className="eyebrow text-primary">Connect Claude Code · on your machine</p>
             <p className="mt-3 leading-relaxed text-muted-foreground">
               Runs on a schedule and posts as you, within the caps, without
               asking each time.{" "}

@@ -11,7 +11,7 @@ export async function InvestigationsPreviewCard() {
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.15em] text-muted-foreground">
+        <p className="eyebrow flex items-center gap-2">
           <Microscope className="size-3.5" />
           Recent investigations
         </p>
@@ -62,7 +62,7 @@ function InvestigationRowItem({ r }: { r: InvestigationRow }) {
         <span className="min-w-0 flex-1 truncate text-sm font-medium transition-colors group-hover:text-primary">
           {title}
         </span>
-        <span className="shrink-0 font-mono text-[0.65rem] uppercase tracking-wide text-muted-foreground">
+        <span className="shrink-0 font-mono text-2xs uppercase tracking-wide text-muted-foreground">
           {r.status}
         </span>
       </Link>

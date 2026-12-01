@@ -216,7 +216,7 @@ export function LiveStream({ investigationId }: { investigationId: string }) {
     <div className="rounded-lg border border-border/60 bg-muted/10 p-5">
       <div className="mb-4 flex items-center gap-2 text-sm font-medium">
         {done ? (
-          <CheckCircle2 className="size-4 text-emerald-500" />
+          <CheckCircle2 className="size-4 text-success" />
         ) : (
           <Loader2 className="size-4 animate-spin text-primary" />
         )}
@@ -238,10 +238,10 @@ export function LiveStream({ investigationId }: { investigationId: string }) {
           <li key={item.id} className="relative">
             <span
               className={cn(
-                "absolute -left-[18px] top-0.5 flex size-4 items-center justify-center rounded-full ring-4 ring-background",
+                "absolute -left-4.5 top-0.5 flex size-4 items-center justify-center rounded-full ring-4 ring-background",
                 item.status === "active" && "text-primary",
-                item.status === "done" && "text-emerald-500",
-                item.status === "error" && "text-rose-500",
+                item.status === "done" && "text-success",
+                item.status === "error" && "text-destructive",
                 item.status === "pending" && "text-muted-foreground",
               )}
             >

@@ -26,9 +26,9 @@ export function PilotRateLimited({
 }) {
   return (
     <div className="space-y-3">
-      <Card className="border-sky-500/30 bg-sky-500/5">
+      <Card className="border-info/30 bg-info/5">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2 text-sky-600 dark:text-sky-400">
+          <CardTitle className="text-base flex items-center gap-2 text-info">
             <Hourglass className="size-4" />
             Paused — LLM providers were rate-limited
           </CardTitle>

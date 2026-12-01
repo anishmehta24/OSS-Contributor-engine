@@ -6,8 +6,7 @@ import { NavLinks } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { MobileNav } from "@/components/mobile-nav";
-
-const GITHUB_URL = "https://github.com/anishmehta24/OSS-Contributor-engine";
+import { REPO_URL } from "@/lib/site";
 
 /**
  * Top navigation for authenticated pages.
@@ -32,13 +31,13 @@ export function AppNav({ me }: { me: Me }) {
         {/* Right side */}
         <div className="flex items-center gap-1">
           <a
-            href={GITHUB_URL}
+            href={REPO_URL}
             target="_blank"
             rel="noreferrer"
             title="View source on GitHub"
-            className="hidden h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground sm:grid"
+            className="hidden size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground sm:grid"
           >
-            <GitHubIcon className="h-[18px] w-[18px]" />
+            <GitHubIcon className="size-4.5" />
           </a>
           <ThemeToggle />
           <div className="hidden md:block">

@@ -40,7 +40,7 @@ export default async function InvestigationsListPage({
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       <header className="mb-6 border-b border-border pb-6">
-        <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        <p className="eyebrow flex items-center gap-2">
           <Microscope className="size-3.5" />
           Investigations
         </p>
@@ -93,7 +93,7 @@ export default async function InvestigationsListPage({
 
 const RAIL: Record<string, string> = {
   running: "bg-primary",
-  completed: "bg-emerald-500",
+  completed: "bg-success",
   failed: "bg-destructive",
   queued: "bg-muted-foreground/40",
 };

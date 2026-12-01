@@ -3,8 +3,9 @@ import { cn } from "@/lib/utils";
 /**
  * The OSS Engine mark: a merge glyph (two branches meeting) on a violet
  * tile. The same drawing is the favicon (src/app/icon.svg), so the tab and
- * the nav match. The tile is CSS so several marks on one page don't fight
- * over SVG gradient ids.
+ * the nav match. The tile is the .logo-tile class in globals.css, so its
+ * colors live with the other tokens and several marks on one page don't
+ * fight over SVG gradient ids.
  */
 export function LogoGlyph({ className }: { className?: string }) {
   return (
@@ -31,9 +32,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-[28%] text-white",
-        "bg-[linear-gradient(140deg,oklch(0.74_0.15_295)_0%,oklch(0.57_0.23_290)_55%,oklch(0.5_0.22_275)_100%)]",
-        "shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_4px_14px_-4px_oklch(0.55_0.22_290/0.6)]",
+        "logo-tile grid size-7 shrink-0 place-items-center",
         className,
       )}
     >
@@ -47,7 +46,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "flex items-center gap-2 text-[15px] font-semibold tracking-[-0.02em]",
+        "flex items-center gap-2 text-base font-semibold tracking-tight",
         className,
       )}
     >

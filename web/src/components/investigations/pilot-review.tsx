@@ -51,7 +51,7 @@ export function PilotReview({ investigationId, pilot }: Props) {
               Autonomous pilot result
               <Badge
                 variant="outline"
-                className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 font-normal"
+                className="bg-success/15 text-success border-success/30 font-normal"
               >
                 <CheckCircle2 className="size-3 mr-1" />
                 accepted
@@ -87,7 +87,7 @@ export function PilotReview({ investigationId, pilot }: Props) {
               {edits.map((e, i) => (
                 <li key={i} className="flex items-baseline gap-2 text-sm">
                   {e.new_file && (
-                    <Badge variant="secondary" className="font-normal text-[10px]">
+                    <Badge variant="secondary" className="font-normal text-3xs">
                       NEW
                     </Badge>
                   )}
@@ -150,10 +150,10 @@ function TestBadge({
   summary: string;
 }) {
   const style: Record<string, string> = {
-    pass: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
-    needs_env: "bg-amber-500/15 text-amber-500 border-amber-500/30",
-    fail: "bg-rose-500/15 text-rose-500 border-rose-500/30",
-    error: "bg-rose-500/15 text-rose-500 border-rose-500/30",
+    pass: "bg-success/15 text-success border-success/30",
+    needs_env: "bg-warning/15 text-warning border-warning/30",
+    fail: "bg-destructive/15 text-destructive border-destructive/30",
+    error: "bg-destructive/15 text-destructive border-destructive/30",
   };
   return (
     <Badge

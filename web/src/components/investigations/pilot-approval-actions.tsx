@@ -132,7 +132,7 @@ function PushStage({ investigationId, pilot }: Props) {
       </div>
 
       {pilot.push_error && !pending && (
-        <div className="rounded bg-rose-500/10 p-2 text-xs text-rose-400">
+        <div className="rounded bg-destructive/10 p-2 text-xs text-destructive">
           Previous push attempt failed: {pilot.push_error}
         </div>
       )}
@@ -209,11 +209,11 @@ function PRStage({ investigationId, pilot }: Props) {
   return (
     <div className="rounded-md border border-border/60 bg-muted/20 p-4 space-y-3">
       <div className="flex items-start gap-3">
-        <GitBranch className="size-4 text-emerald-500 mt-0.5" />
+        <GitBranch className="size-4 text-success mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium flex items-center gap-2">
             Branch pushed
-            <CheckCircle2 className="size-4 text-emerald-500" />
+            <CheckCircle2 className="size-4 text-success" />
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             On your fork:{" "}
@@ -231,7 +231,7 @@ function PRStage({ investigationId, pilot }: Props) {
       </div>
 
       {pilot.pr_error && !pending && (
-        <div className="rounded bg-rose-500/10 p-2 text-xs text-rose-400">
+        <div className="rounded bg-destructive/10 p-2 text-xs text-destructive">
           Previous PR attempt failed: {pilot.pr_error}
         </div>
       )}
@@ -245,7 +245,7 @@ function PRStage({ investigationId, pilot }: Props) {
         {pending ? "Opening PR…" : "Open draft PR upstream"}
       </Button>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         The PR is opened as a <strong>draft</strong> and includes a clear
         AI-generated banner. The maintainer can close it without notice or
         leave a review.
@@ -261,9 +261,9 @@ function PRStage({ investigationId, pilot }: Props) {
 
 function DoneStage({ pilot }: { pilot: PilotRun }) {
   return (
-    <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 p-4 space-y-3">
+    <div className="rounded-md border border-success/40 bg-success/5 p-4 space-y-3">
       <div className="flex items-start gap-3">
-        <GitPullRequestArrow className="size-4 text-emerald-500 mt-0.5" />
+        <GitPullRequestArrow className="size-4 text-success mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium">Draft PR opened</p>
           <p className="mt-0.5 text-xs text-muted-foreground">

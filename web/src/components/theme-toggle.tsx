@@ -32,8 +32,8 @@ export function ThemeToggle() {
       aria-label="Toggle theme"
       onClick={toggle}
     >
-      <Sun className="h-[1.2rem] w-[1.2rem] hidden dark:block" />
-      <Moon className="h-[1.2rem] w-[1.2rem] block dark:hidden" />
+      <Sun className="size-5 hidden dark:block" />
+      <Moon className="size-5 block dark:hidden" />
     </Button>
   );
 }

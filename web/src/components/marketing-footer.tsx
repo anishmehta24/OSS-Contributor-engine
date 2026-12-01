@@ -2,8 +2,7 @@ import Link from "next/link";
 import { GitHubIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { AUTOPILOT_DOCS } from "@/lib/autopilot";
-
-const GITHUB_URL = "https://github.com/anishmehta24/OSS-Contributor-engine";
+import { REPO_URL } from "@/lib/site";
 
 const COLUMNS = [
   {
@@ -17,8 +16,8 @@ const COLUMNS = [
   {
     title: "Open source",
     links: [
-      { href: GITHUB_URL, label: "Source code", external: true },
-      { href: `${GITHUB_URL}#readme`, label: "README", external: true },
+      { href: REPO_URL, label: "Source code", external: true },
+      { href: `${REPO_URL}#readme`, label: "README", external: true },
       { href: AUTOPILOT_DOCS, label: "Autopilot docs", external: true },
     ],
   },
@@ -42,12 +41,12 @@ export function MarketingFooter() {
             agents. Free and open source.
           </p>
           <a
-            href={GITHUB_URL}
+            href={REPO_URL}
             target="_blank"
             rel="noreferrer"
             className="mt-5 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            <GitHubIcon className="h-3.5 w-3.5" />
+            <GitHubIcon className="size-3.5" />
             Star on GitHub
           </a>
         </div>

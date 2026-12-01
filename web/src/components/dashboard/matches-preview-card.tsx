@@ -16,7 +16,7 @@ export async function MatchesPreviewCard() {
   return (
     <section className="flex h-full flex-col rounded-xl border border-border bg-card p-6">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.15em] text-muted-foreground">
+        <p className="eyebrow flex items-center gap-2">
           <Search className="size-3.5" />
           Latest matches
         </p>

@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * Big diffs get a vertical scroll cap so the page stays usable.
  */
 const ROW_CLASSES: Record<string, string> = {
-  "+": "bg-emerald-500/10 text-emerald-300",
-  "-": "bg-rose-500/10 text-rose-300",
+  "+": "bg-diff-add/10 text-diff-add",
+  "-": "bg-diff-del/10 text-diff-del",
   "@": "bg-primary/10 text-primary/80 font-semibold",
   "diff": "text-muted-foreground font-semibold",
   "---": "text-muted-foreground/80",
@@ -55,11 +55,11 @@ export function PilotDiffViewer({
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-2 text-xs text-muted-foreground font-mono">
         <span>unified diff</span>
         <span>
-          <span className="text-emerald-500">+{adds}</span>{" "}
-          <span className="text-rose-500">-{dels}</span>
+          <span className="text-success">+{adds}</span>{" "}
+          <span className="text-destructive">-{dels}</span>
         </span>
       </div>
-      <pre className="max-h-[32rem] overflow-auto text-[12px] leading-snug font-mono">
+      <pre className="max-h-128 overflow-auto text-xs leading-snug font-mono">
         {lines.map((line, i) => (
           <div
             key={i}

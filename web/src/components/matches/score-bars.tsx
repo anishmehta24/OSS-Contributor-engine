@@ -29,7 +29,7 @@ export function ScoreBars({ match }: { match: Match }) {
         const pct = Math.round(value * 100);
         return (
           <div key={key} className="space-y-0.5">
-            <dt className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+            <dt className="flex items-center justify-between text-3xs uppercase tracking-wide text-muted-foreground">
               <span>{label}</span>
               <span className="font-mono tabular-nums">{pct}</span>
             </dt>
