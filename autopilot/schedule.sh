@@ -42,9 +42,16 @@ jobs_list() {
   fi
   for e in "${EXTRA_JOBS[@]}"; do
     IFS='|' read -r n t a <<< "$e"
-    [[ "$n" =~ ^[A-Za-z0-9_-]+$ && -n "$a" ]] || die "EXTRA_JOBS entry '$e' must be name|HH:MM|job args"
-    check_time "$t" EXTRA_JOBS
-    printf '%s\tdaily %s\t%s\n' "$n" "$t" "$a"
+    [[ "$n" =~ ^[A-Za-z0-9_-]+$ && -n "$a" ]] || die "EXTRA_JOBS entry '$e' must be name|HH:MM|job args or name|Day HH:MM|job args"
+    if [[ "$t" == *" "* ]]; then   # "Wed 01:00" = weekly on that day
+      read -r day t <<< "$t"
+      [[ "$day" =~ ^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$ ]] || die "EXTRA_JOBS entry '$e': the day must be Mon..Sun"
+      check_time "$t" EXTRA_JOBS
+      printf '%s\tweekly %s %s\t%s\n' "$n" "$day" "$t" "$a"
+    else
+      check_time "$t" EXTRA_JOBS
+      printf '%s\tdaily %s\t%s\n' "$n" "$t" "$a"
+    fi
   done
 }
 

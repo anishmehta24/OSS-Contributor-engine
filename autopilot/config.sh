@@ -59,7 +59,8 @@ REVIEW_EVERY_HOURS=4                 # comments pass every N hours
 CONTRIBUTE_TIMES="10:00 18:00"       # new work, daily at these times
 STATUS_TIME="09:00"                  # daily digest and follow-ups
 DISCOVER_AT="Sun 01:00"              # weekly search for new repos; empty = never
-# More jobs, one per line: "name|HH:MM|job and arguments", e.g. "contribute-extra|13:30|contribute --account octocat"
+# More jobs, one per line: "name|HH:MM|job and arguments" (daily) or "name|Day HH:MM|job and arguments" (weekly),
+# e.g. "contribute-extra|13:30|contribute --account octocat" or "discover-extra|Wed 01:00|discover --force"
 EXTRA_JOBS=()
 
 # ---- the account (one account) ----
@@ -68,7 +69,8 @@ GIT_NAME=""
 GIT_EMAIL=""
 LICENSES=""                  # only repos under these SPDX licenses, e.g. "Apache-2.0 MIT"; empty = any
 EXTRA_REPOS=""               # always considered for new work, on top of repos where the account has merged PRs
-# What 1-discover.sh searches for, one "name|description" per category.
+# What 1-discover.sh searches for, one "name|description" per category; an optional third field,
+# "name|description|target", sets how many candidates one run looks for (default 15-25).
 DISCOVERY_CATEGORIES=(
   "fit|Active, welcoming projects that match this account's skills: the languages and frameworks in its own repos and merged PRs, and the interests in its account rules"
 )

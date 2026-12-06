@@ -2,7 +2,8 @@
 # 1-discover.sh: have Claude find repos worth contributing to, one category per call, for each
 # account's DISCOVERY_CATEGORIES (config.sh), following each account's rules.
 # Results merge into data/<account>/repos.json, and 2-contribute.sh considers every "go" repo there.
-# Scheduled weekly (Sunday 01:00); emails a short list of the new repos it found.
+# Scheduled weekly (Sunday 01:00); emails a short list of the new repos it found. A category may add a
+# third field, "name|description|target", to change how many candidates one run looks for.
 #
 #   ./1-discover.sh                           # all accounts, categories older than DISCOVERY_MAX_AGE_DAYS
 #   ./1-discover.sh --account octocat --force
@@ -21,7 +22,8 @@ for acct in "${ACCTS[@]}"; do
   use_account "$acct" || continue
   OUT_DIR="$ACC_DIR/discovery"; mkdir -p "$OUT_DIR"
   for entry in "${DISCOVERY_CATEGORIES[@]}"; do
-    cat="${entry%%|*}"; desc="${entry#*|}"
+    cat="${entry%%|*}"; rest="${entry#*|}"; desc="${rest%%|*}"
+    target="15-25 candidates that are new to us"; [[ "$rest" == *"|"* ]] && target="${rest#*|}"
     if (( ${#ONLY[@]} )) && [[ ! " ${ONLY[*]} " =~ " $cat " ]]; then continue; fi
     out="$OUT_DIR/$cat.json"
     if (( !FORCE )) && py discovery-fresh "$out" "$DISCOVERY_MAX_AGE_DAYS"; then
@@ -31,7 +33,7 @@ for acct in "${ACCTS[@]}"; do
     py known-repos > "$ACC_DIR/tmp-known.txt"
     py no-new-work > "$ACC_DIR/tmp-no-new-work.txt"
     prompt="$(render "$ROOT/prompts/discover.md" \
-      "CATEGORY=$cat" "CATEGORY_DESC=$desc" "GH_USER=$acct" \
+      "CATEGORY=$cat" "CATEGORY_DESC=$desc" "TARGET=$target" "GH_USER=$acct" \
       "KNOWN_REPOS=@$ACC_DIR/tmp-known.txt" "NO_NEW_WORK=@$ACC_DIR/tmp-no-new-work.txt" "MACHINE=$MACHINE" "OUT_FILE=$out.new")"
     if run_claude "discover-$cat" "$prompt" "$out.new"; then
       mv "$out.new" "$out"

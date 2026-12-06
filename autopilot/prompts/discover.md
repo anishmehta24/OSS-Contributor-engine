@@ -6,7 +6,7 @@ This account's own rules (the "Account rules" section of your instructions) deci
 
 Look for organizations as well as single repos: an org with several active repos that merge outside PRs is worth more than one repo. List its best repos individually.
 
-Use `gh` (it is authenticated as {{GH_USER}}) and web search. Aim for 15-25 candidates that are new to us. Skip:
+Use `gh` (it is authenticated as {{GH_USER}}) and web search. Aim for {{TARGET}}. Skip:
 - repos listed here (already contributed to, or already judged):
 {{KNOWN_REPOS}}
 - repos matching these patterns, where our rules say no new work:
