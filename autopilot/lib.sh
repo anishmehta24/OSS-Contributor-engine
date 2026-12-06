@@ -103,24 +103,58 @@ use_account() {
 }
 
 # One instance per lock name; every lock taken is released on exit.
+# A lock is a directory holding the owner's process id, so a lock left by a run that was killed
+# (shutdown, out of memory) is taken over at once instead of blocking every job for 12 h.
 LOCKS=()
 JOB_NAME="$(basename "$0" .sh)"
+# The job plus its arguments: "2-contribute" and "2-contribute --account X" are different jobs.
+JOB_ARGS="$*"
+JOB_KEY="$(printf '%s' "$JOB_NAME${JOB_ARGS:+ $JOB_ARGS}" | tr -c 'A-Za-z0-9._-' '_')"
 log "=== $JOB_NAME start"
-trap 'rc=$?; for l in "${LOCKS[@]}"; do rmdir "$l" 2>/dev/null; done; log "=== $JOB_NAME end (exit $rc)"' EXIT
+trap 'rc=$?; for l in "${LOCKS[@]}"; do drop_lock "$l"; done; log "=== $JOB_NAME end (exit $rc)"' EXIT
+# Windows: jobs started by Task Scheduler can't see each other's Git Bash process ids, so record the Windows one.
+if [[ -r /proc/$$/winpid ]]; then
+  MY_PID="$(cat /proc/$$/winpid)"
+  pid_alive() { tasklist //FI "PID eq $1" //FI "IMAGENAME eq bash.exe" //NH 2>/dev/null | grep -qw "$1"; }
+else
+  MY_PID=$$
+  pid_alive() { kill -0 "$1" 2>/dev/null; }
+fi
+# Remove a lock only if this run holds it.
+drop_lock() { [[ "$(cat "$1/pid" 2>/dev/null)" == "$MY_PID" ]] && rm -rf "$1"; }
+# take_lock <name> [quiet]
 take_lock() {
-  local l="$DATA/.lock-$1"
-  if mkdir "$l" 2>/dev/null; then LOCKS+=("$l"); return 0; fi
-  # A lock older than 12 h is from a run that died.
-  if [[ -n "$(find "$l" -maxdepth 0 -mmin +720 2>/dev/null)" ]]; then
-    rmdir "$l" 2>/dev/null && mkdir "$l" 2>/dev/null && { LOCKS+=("$l"); return 0; }
+  local l="$DATA/.lock-$1" pid
+  if mkdir "$l" 2>/dev/null; then echo "$MY_PID" > "$l/pid"; LOCKS+=("$l"); return 0; fi
+  pid="$(cat "$l/pid" 2>/dev/null)"
+  # Holder gone, or a lock older than 12 h (also covers a lock without a pid file): take it over.
+  # The .takeover directory makes sure only one waiting job does that.
+  if { [[ "$pid" =~ ^[0-9]+$ ]] && ! pid_alive "$pid"; } || [[ -n "$(find "$l" -maxdepth 0 -mmin +720 2>/dev/null)" ]]; then
+    find "$l.takeover" -maxdepth 0 -mmin +5 -exec rmdir {} \; 2>/dev/null
+    if mkdir "$l.takeover" 2>/dev/null; then
+      if [[ "$(cat "$l/pid" 2>/dev/null)" == "$pid" ]] && rm -rf "$l" && mkdir "$l" 2>/dev/null; then
+        echo "$MY_PID" > "$l/pid"; LOCKS+=("$l"); rmdir "$l.takeover"
+        log "took over the $1 lock${pid:+ from process $pid, which is no longer running}"; return 0
+      fi
+      rmdir "$l.takeover"
+    fi
   fi
-  log "$1 is already running (remove $l if it is stale)"; return 1
+  [[ -n "${2:-}" ]] || log "$1 is already running (remove $l if it is stale)"
+  return 1
 }
-release_lock() { rmdir "$DATA/.lock-$1" 2>/dev/null; }
+release_lock() { drop_lock "$DATA/.lock-$1"; }
 # wait_lock <name> <minutes>: like take_lock, but waits for a running job to finish first.
+# Only one copy of a job waits or runs: after the computer was off, Task Scheduler starts every
+# missed task at once, and the copies would otherwise run back to back.
 wait_lock() {
+  if [[ " ${LOCKS[*]} " != *" $DATA/.lock-job-$JOB_KEY "* ]] && ! take_lock "job-$JOB_KEY" quiet; then
+    log "$JOB_NAME${JOB_ARGS:+ $JOB_ARGS}: the same job is already waiting or running, so this copy stops"
+    return 1
+  fi
+  take_lock "$1" quiet && return 0
   local end=$(( $(date +%s) + $2 * 60 ))
-  until take_lock "$1" 2>/dev/null; do
+  log "waiting for the $1 lock (another job holds it), up to $2 min"
+  until take_lock "$1" quiet; do
     (( $(date +%s) >= end )) && { log "gave up waiting for the $1 lock after $2 min"; return 1; }
     sleep 60
   done

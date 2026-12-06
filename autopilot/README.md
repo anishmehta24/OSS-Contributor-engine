@@ -129,7 +129,7 @@ How to read it:
 - **`prompts/voice.md`** goes into every call: plain human writing, no AI trailers, disclosure only where a repo requires it, duplicate checks before opening anything, and shell traps to avoid when posting.
 - **`claude-settings.json`** turns off Claude's own commit and PR attribution.
 - **Budget**: `MAX_BUDGET_PER_CALL` (USD) caps each Claude call. Usage limits are waited out, not retried in a loop.
-- **One job at a time**: all jobs share a lock, and a lock older than 12 h is treated as dead.
+- **One job at a time**: all jobs share a lock, and only one copy of each job (same script and arguments) waits or runs, so tasks missed while the computer was off don't run back to back. A lock whose job was killed is taken over at once; one older than 12 h is treated as dead.
 
 ## Where to look
 
@@ -180,6 +180,7 @@ watch.sh, watch.cmd                follow the activity log
 
 - **`claude exit 127: ... command not found`** in the activity log: the Claude CLI wasn't found when the job ran, often mid self-update. Check `command -v claude` in a new terminal. On macOS/Linux, run `./schedule.sh install` again so cron gets your current PATH.
 - **`token for X resolves to ''`**: `gh` couldn't reach GitHub or the account's login expired. Run `gh auth status`.
-- **`is already running`**: another job holds the lock. A lock left by a crashed run clears itself after 12 h, or remove `data/.lock-*`.
+- **`is already running`** / **`waiting for the work lock`**: another job holds the lock. A lock left by a run that was killed is taken over at once (`took over the ... lock`); an old-style lock with no `pid` file clears after 12 h, or remove `data/.lock-*`.
+- **`the same job is already waiting or running`**: a second copy of a job started while the first was still waiting or running (normal after the computer was off), so it stopped.
 - **`nothing to work on yet`**: the account has no merged PRs, `EXTRA_REPOS` or discovered repos. Run `./run.sh discover` or add repos to `EXTRA_REPOS`.
 - **Pushes fail with an authentication error**: git can't log in to GitHub over https. Run `gh auth setup-git`.
