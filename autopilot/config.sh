@@ -56,6 +56,7 @@ MAX_PINGS_PER_RUN=3          # per account, at most one per repo
 
 # ---- schedule (./schedule.sh install) ----
 REVIEW_EVERY_HOURS=4                 # comments pass every N hours
+REVIEW_TIMES=""                      # or at these daily times instead, e.g. "10:00 14:00 18:00 22:00"
 CONTRIBUTE_TIMES="10:00 18:00"       # new work, daily at these times
 STATUS_TIME="09:00"                  # daily digest and follow-ups
 DISCOVER_AT="Sun 01:00"              # weekly search for new repos; empty = never

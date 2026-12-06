@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # schedule.sh install|remove|show [--dry-run]: run the jobs on a timer, at the times set in config.sh
-# (REVIEW_EVERY_HOURS, CONTRIBUTE_TIMES, STATUS_TIME, DISCOVER_AT, EXTRA_JOBS).
+# (REVIEW_EVERY_HOURS or REVIEW_TIMES, CONTRIBUTE_TIMES, STATUS_TIME, DISCOVER_AT, EXTRA_JOBS).
 #   Windows:       Task Scheduler, folder \oss-autopilot\ (through schedule.ps1 and hidden.vbs). Runs only while
 #                  you are logged in; a run missed while the laptop slept starts when it wakes.
 #   macOS, Linux:  your crontab, lines tagged "# oss-autopilot[<this folder>]". A run missed while the machine
@@ -26,8 +26,16 @@ check_time() { [[ "$1" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || die "'$1' is not
 # One job per line: name<TAB>trigger<TAB>job and arguments. Triggers: "every Nh", "daily HH:MM", "weekly Day HH:MM".
 jobs_list() {
   local t n a e day
-  [[ "$REVIEW_EVERY_HOURS" =~ ^([1-9]|1[0-9]|2[0-3])$ ]] || die "REVIEW_EVERY_HOURS must be 1-23"
-  printf 'reviews\tevery %sh\treviews\n' "$REVIEW_EVERY_HOURS"
+  if [[ -n "${REVIEW_TIMES:-}" ]]; then   # fixed daily times, e.g. to skip hours when the computer is off
+    for t in $REVIEW_TIMES; do
+      check_time "$t" REVIEW_TIMES
+      n="${t%%:*}"; [[ "${t#*:}" == 00 ]] || n="${t//:/}"   # reviews-10 for 10:00, reviews-1030 for 10:30
+      printf 'reviews-%s\tdaily %s\treviews\n' "$n" "$t"
+    done
+  else
+    [[ "$REVIEW_EVERY_HOURS" =~ ^([1-9]|1[0-9]|2[0-3])$ ]] || die "REVIEW_EVERY_HOURS must be 1-23"
+    printf 'reviews\tevery %sh\treviews\n' "$REVIEW_EVERY_HOURS"
+  fi
   for t in $CONTRIBUTE_TIMES; do
     check_time "$t" CONTRIBUTE_TIMES
     n="${t%%:*}"; [[ "${t#*:}" == 00 ]] || n="${t//:/}"   # contribute-10 for 10:00, contribute-1030 for 10:30
