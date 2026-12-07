@@ -70,6 +70,9 @@ GIT_NAME=""
 GIT_EMAIL=""
 LICENSES=""                  # only repos under these SPDX licenses, e.g. "Apache-2.0 MIT"; empty = any
 EXTRA_REPOS=""               # always considered for new work, on top of repos where the account has merged PRs
+FOCUS_REPOS=""               # visited first in every run, about once a day (still within the daily caps and repo-rules)
+MAX_OPEN_PRS_PER_FOCUS_REPO=4  # open-PR limit in a focus repo, used there instead of MAX_OPEN_PRS_PER_REPO
+FOCUS_COOLDOWN_DAYS=0.75     # revisit a focus repo after this many days (other repos: REPO_COOLDOWN_DAYS)
 # What 1-discover.sh searches for, one "name|description" per category; an optional third field,
 # "name|description|target", sets how many candidates one run looks for (default 15-25).
 DISCOVERY_CATEGORIES=(
@@ -77,7 +80,7 @@ DISCOVERY_CATEGORIES=(
 )
 
 # With several accounts, define account_settings in local/config.sh with one case per login that sets
-# GIT_NAME, GIT_EMAIL, LICENSES, EXTRA_REPOS, DISCOVERY_CATEGORIES and any cap that differs (see README).
+# GIT_NAME, GIT_EMAIL, LICENSES, EXTRA_REPOS, FOCUS_REPOS, DISCOVERY_CATEGORIES and any cap that differs (see README).
 account_settings() { return 0; }
 
 [[ -f "$ROOT/local/config.sh" ]] && source "$ROOT/local/config.sh"

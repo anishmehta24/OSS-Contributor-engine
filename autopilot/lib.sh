@@ -30,7 +30,7 @@ export MAX_NEW_PRS_PER_DAY MAX_NEW_ISSUES_PER_DAY MAX_CLAIMS_PER_DAY MAX_OPEN_PR
 # Caps an account may override in account_settings. Keep the shared values so every account starts from them
 # (otherwise one account's override would carry over to the next account in the same run).
 PER_ACCOUNT_VARS=(MAX_NEW_PRS_PER_DAY MAX_NEW_ISSUES_PER_DAY MAX_CLAIMS_PER_DAY MAX_PRS_PER_RUN REPO_COOLDOWN_DAYS
-  GIT_NAME GIT_EMAIL LICENSES EXTRA_REPOS)
+  GIT_NAME GIT_EMAIL LICENSES EXTRA_REPOS FOCUS_REPOS MAX_OPEN_PRS_PER_FOCUS_REPO FOCUS_COOLDOWN_DAYS)
 for _v in "${PER_ACCOUNT_VARS[@]}"; do printf -v "BASE_$_v" '%s' "${!_v}"; done
 BASE_DISCOVERY_CATEGORIES=("${DISCOVERY_CATEGORIES[@]}")
 
@@ -78,7 +78,7 @@ use_account() {
   [[ -n "$GIT_NAME" ]] || GIT_NAME="$(git config --global user.name)"
   [[ -n "$GIT_EMAIL" ]] || GIT_EMAIL="$(git config --global user.email)"
   [[ -n "$GIT_NAME" && -n "$GIT_EMAIL" ]] || { log "no git identity for $acct: set GIT_NAME and GIT_EMAIL in local/config.sh"; return 1; }
-  export LICENSES EXTRA_REPOS
+  export LICENSES EXTRA_REPOS FOCUS_REPOS MAX_OPEN_PRS_PER_FOCUS_REPO FOCUS_COOLDOWN_DAYS
   export GIT_AUTHOR_NAME="$GIT_NAME" GIT_AUTHOR_EMAIL="$GIT_EMAIL" \
          GIT_COMMITTER_NAME="$GIT_NAME" GIT_COMMITTER_EMAIL="$GIT_EMAIL"
   ACC_DIR="$DATA/$acct"; mkdir -p "$ACC_DIR"

@@ -400,10 +400,15 @@ def cmd_pick_repos():
     m60 = Counter(repo_of(p).lower() for p in merged if p.get("closedAt") and parse(p["closedAt"]) > d60)
     recent = {repo_of(p).lower() for p in search_prs("--created", f">={iso(now() - timedelta(hours=24))}", limit=100)}
     extra = {r.lower() for r in os.environ.get("EXTRA_REPOS", "").split()}
+    # FOCUS_REPOS come first in every run, may be revisited about daily and have their own open-PR limit.
+    # They still count against the daily caps and follow repo-rules, frozen.txt and the 24 h one-PR-per-repo rule.
+    focus = {r.lower() for r in os.environ.get("FOCUS_REPOS", "").split()}
+    focus_cap = int(env_f("MAX_OPEN_PRS_PER_FOCUS_REPO", 4))
+    focus_cooldown = env_f("FOCUS_COOLDOWN_DAYS", 0.75) * 86400
     disc = {r["repo"].lower() for r in load(REPOS, []) if r.get("verdict") == "go"}
 
     rows, seen = [], set()
-    for key in sorted(set(all_c) | extra | disc):
+    for key in sorted(set(all_c) | extra | focus | disc):
         meta = repo_meta(key, st)
         if meta.get("gone") or meta.get("archived"):
             continue
@@ -415,14 +420,18 @@ def cmd_pick_repos():
         if rules_for(name)["new"] == "no" or low in recent:
             continue
         o = open_c[low]
-        if o >= cap or (o > 0 and m60[low] == 0):   # earlier PRs here aren't moving: don't pile on
+        is_focus = low in focus or key in focus
+        if is_focus:
+            if o >= focus_cap:
+                continue
+        elif o >= cap or (o > 0 and m60[low] == 0):   # earlier PRs here aren't moving: don't pile on
             continue
         last = st["repos"].get(name, {}).get("last_visit")
-        if last and (now() - parse(last)).total_seconds() < cooldown:
+        if last and (now() - parse(last)).total_seconds() < (focus_cooldown if is_focus else cooldown):
             continue
         if licenses and meta["license"] not in licenses and meta["license"] != "NOASSERTION":
             continue
-        score = 3 * m60[low] + all_c[low] + 4 * (low in extra or key in extra) + 2 * (low in disc) - 2 * o
+        score = 3 * m60[low] + all_c[low] + 4 * (low in extra or key in extra) + 2 * (low in disc) - 2 * o + 100 * is_focus
         rows.append((score, name, o, m60[low], all_c[low]))
     save(STATE, st)
     for score, name, o, m, a in sorted(rows, key=lambda r: (-r[0], r[1])):
