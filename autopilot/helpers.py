@@ -406,6 +406,12 @@ def cmd_pick_repos():
     focus_cap = int(env_f("MAX_OPEN_PRS_PER_FOCUS_REPO", 4))
     focus_cooldown = env_f("FOCUS_COOLDOWN_DAYS", 0.75) * 86400
     disc = {r["repo"].lower() for r in load(REPOS, []) if r.get("verdict") == "go"}
+    # BOOST_CATEGORIES: discovered "go" repos in these categories rank above the rest (below FOCUS_REPOS),
+    # best discovery score first.
+    boost_cats = set(os.environ.get("BOOST_CATEGORIES", "").split())
+    boost_score = env_f("BOOST_SCORE", 50)
+    boosted = {r["repo"].lower(): boost_score + round((r.get("score") or 0) / 10)
+               for r in load(REPOS, []) if r.get("verdict") == "go" and r.get("category") in boost_cats}
 
     rows, seen = [], set()
     for key in sorted(set(all_c) | extra | focus | disc):
@@ -431,7 +437,7 @@ def cmd_pick_repos():
             continue
         if licenses and meta["license"] not in licenses and meta["license"] != "NOASSERTION":
             continue
-        score = 3 * m60[low] + all_c[low] + 4 * (low in extra or key in extra) + 2 * (low in disc) - 2 * o + 100 * is_focus
+        score = 3 * m60[low] + all_c[low] + 4 * (low in extra or key in extra) + 2 * (low in disc) - 2 * o + 100 * is_focus + boosted.get(low, boosted.get(key, 0))
         rows.append((score, name, o, m60[low], all_c[low]))
     save(STATE, st)
     for score, name, o, m, a in sorted(rows, key=lambda r: (-r[0], r[1])):

@@ -95,6 +95,8 @@ EXTRA_REPOS=""               # always considered for new work, on top of repos w
 FOCUS_REPOS=""               # visited first in every run, about once a day (still within the daily caps and repo-rules)
 MAX_OPEN_PRS_PER_FOCUS_REPO=4  # open-PR limit in a focus repo, used there instead of MAX_OPEN_PRS_PER_REPO
 FOCUS_COOLDOWN_DAYS=0.75     # revisit a focus repo after this many days (other repos: REPO_COOLDOWN_DAYS)
+BOOST_CATEGORIES=""          # discovery categories whose "go" repos rank above the rest (below FOCUS_REPOS), e.g. "startups"
+BOOST_SCORE=50               # how much they are raised
 # What 1-discover.sh searches for, one "name|description" per category; an optional third field,
 # "name|description|target", sets how many candidates one run looks for (default 15-25).
 DISCOVERY_CATEGORIES=(
