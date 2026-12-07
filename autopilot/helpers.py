@@ -458,8 +458,10 @@ def cmd_repo_context(repo):
     (out / "mine.txt").write_text("\n".join(f"#{p['number']} {p['title']} (opened {p['createdAt'][:10]})" for p in mine) or "(none)", encoding="utf-8")
     (out / "past.txt").write_text("\n".join(past[-30:]) or "(none)", encoding="utf-8")
     (out / "rule.txt").write_text(rules_for(repo)["note"], encoding="utf-8")
+    profile = COMMUNITY_DIR / community_slug(community_key(meta.get("name", repo))) / "profile.md"
     print(f"REPO_INFO=@{out / 'info.txt'}\nMY_OPEN_PRS=@{out / 'mine.txt'}\nPAST_WORK=@{out / 'past.txt'}\n"
-          f"RULE_NOTE=@{out / 'rule.txt'}\nLICENSE={meta.get('license', 'unknown')}")
+          f"RULE_NOTE=@{out / 'rule.txt'}\nLICENSE={meta.get('license', 'unknown')}\n"
+          f"COMMUNITY_PROFILE={profile if profile.is_file() else '(none yet)'}")
 
 
 def add_needs_user(items, source):
@@ -922,6 +924,370 @@ def cmd_needs_you_short():
 
 def cmd_mark_digest():
     DIGEST_MARK.write_text(str(NEEDS_YOU.stat().st_size if NEEDS_YOU.is_file() else 0))
+
+
+# ---------------------------------------------------------------- communities (5-community.sh)
+# A community is one owner (org or user) and all its repos, except owners in COMMUNITY_SPLIT_OWNERS
+# (big companies), where each repo is its own community.
+
+COMMUNITY = ACC / "community.json"     # per community: stage, counts, last visit, sources, past suggestions
+COMMUNITY_DIR = ACC / "community"      # <slug>/profile.md and <slug>/notes/<date>.md, kept by Claude
+BRIEF_DIR = DATA / "community"         # <date>.md: the day's brief for every account; latest.md
+STAGE_NAMES = ["known contributor", "regular", "trusted"]
+
+# Read-only tools of the chat and profile servers. Anything else they offer (send, react, join, connect,
+# delete...) is not allowed in community runs, because those runs use --permission-mode dontAsk.
+SLACK_READ = ["slack_search_public", "slack_search_channels", "slack_search_users", "slack_read_channel",
+              "slack_read_thread", "slack_read_user_profile", "slack_list_channel_members", "slack_get_reactions"]
+SLACK_WRITE = ["slack_send_message", "slack_schedule_message", "slack_send_message_draft", "slack_add_reaction",
+               "slack_create_canvas", "slack_update_canvas", "slack_create_conversation",
+               "slack_search_public_and_private"]
+DISCORD_READ = ["get_server_info", "list_channels", "find_channel", "get_channel_info", "list_channels_in_category",
+                "read_messages", "search_messages", "get_message", "get_message_replies", "search_members",
+                "get_member_by_id", "get_user_id_by_name", "list_guild_scheduled_events"]
+DISCORD_WRITE = ["send_message", "send_private_message", "read_private_messages", "add_reaction",
+                 "send_webhook_message", "create_text_channel", "delete_message", "delete_channel"]
+LINKEDIN_READ = ["search_people", "get_person_profile", "get_company_profile", "get_company_posts", "search_posts",
+                 "close_session"]
+LINKEDIN_WRITE = ["connect_with_person", "send_message", "get_inbox", "get_conversation", "search_conversations"]
+
+
+def community_key(repo):
+    owner = repo.split("/")[0]
+    split = {o.lower() for o in os.environ.get("COMMUNITY_SPLIT_OWNERS", "").split()}
+    return repo if owner.lower() in split else owner
+
+
+def community_slug(key):
+    return re.sub(r"[^A-Za-z0-9._-]", "_", key.replace("/", "__"))
+
+
+def stage_of(merged):
+    stage = "newcomer"
+    for name, t in zip(STAGE_NAMES, os.environ.get("COMMUNITY_STAGES", "3 6 10").split()):
+        if merged >= int(t):
+            stage = name
+    return stage
+
+
+def community_state():
+    return load(COMMUNITY, {})
+
+
+def communities(max_age=1800):
+    """{key: {...}} for communities with COMMUNITY_MIN_MERGED+ merged PRs from this account, plus
+    COMMUNITY_REPOS and FOCUS_REPOS. Keys keep GitHub's case. Cached for max_age seconds, because one run
+    asks for it once per community and GitHub's search API allows only a few calls a minute."""
+    cache = ACC / "tmp" / "communities.json"
+    c = load(cache, None)
+    fresh = c and (now() - parse(c["at"])).total_seconds() < max_age
+    if not fresh:
+        try:
+            c = {"at": iso(now()), "rows": _communities()}
+            save(cache, c)
+        except RuntimeError:
+            if not c:
+                raise
+    out = {}
+    for k, r in c["rows"].items():
+        out[k] = dict(r, repos=Counter(r["repos"]), open=Counter(r["open"]))
+    return out
+
+
+def _communities():
+    merged = search_prs("--merged")
+    open_prs = my_open_prs()
+    d60 = now() - timedelta(days=60)
+    rows = {}
+
+    def row(repo):
+        key = community_key(repo)
+        for k in rows:   # same community whatever the case in config
+            if k.lower() == key.lower():
+                return rows[k]
+        return rows.setdefault(key, {"key": key, "repos": Counter(), "open": Counter(), "merged": 0,
+                                     "merged_60d": 0, "first": "", "last": "", "tracked": False, "prs": []})
+
+    for p in merged:
+        r = row(repo_of(p))
+        r["repos"][repo_of(p)] += 1
+        r["merged"] += 1
+        r["prs"].append([p.get("closedAt") or "", f"{repo_of(p)}#{p['number']} [merged] {p['title'][:90]}"])
+        at = (p.get("closedAt") or "")[:10]
+        if at:
+            r["first"] = min(r["first"] or at, at)
+            r["last"] = max(r["last"], at)
+            if parse(p["closedAt"]) > d60:
+                r["merged_60d"] += 1
+    for repo in (os.environ.get("COMMUNITY_REPOS", "") + " " + os.environ.get("FOCUS_REPOS", "")).split():
+        if not excluded(repo):
+            r = row(repo)
+            r["tracked"] = True
+            if not any(x.lower() == repo.lower() for x in r["repos"]):
+                r["repos"][repo] = 0
+    for p in open_prs:
+        key = community_key(repo_of(p)).lower()
+        for k, r in rows.items():
+            if k.lower() == key:
+                r["open"][repo_of(p)] += 1
+                r["prs"].append([p.get("createdAt") or "", f"{repo_of(p)}#{p['number']} [open] {p['title'][:90]}"])
+    minm = int(env_f("COMMUNITY_MIN_MERGED", 3))
+    fz = frozen()
+    out = {}
+    for k, r in rows.items():
+        if r["merged"] < minm and not r["tracked"]:
+            continue
+        if r["repos"] and all(repo.lower() in fz for repo in r["repos"]):
+            continue   # every repo here is frozen: the user decides first
+        r["stage"] = stage_of(r["merged"])
+        r["prs"] = [t for _, t in sorted(r["prs"], reverse=True)[:12]]
+        out[k] = dict(r, repos=dict(r["repos"]), open=dict(r["open"]))
+    return out
+
+
+def community_priority(r, cs):
+    """Higher first: tracked/focus, never visited, stage changed, recent merges, days since the visit."""
+    st = cs.get(r["key"], {})
+    last = st.get("last_visit")
+    days = (now() - parse(last)).total_seconds() / 86400 if last else 999
+    score = 100 * r["tracked"] + 50 * (not last) + 30 * (bool(last) and st.get("stage") != r["stage"])
+    return score + 3 * r["merged_60d"] + min(days, 30) * 2, days
+
+
+def cmd_community_list(mode="due"):
+    """Communities, best first: key<TAB>merged<TAB>merged_60d<TAB>open<TAB>stage<TAB>last_visit.
+    mode "due" = only those whose last visit is COMMUNITY_REVISIT_DAYS old (3 h of slack), capped at
+    COMMUNITY_MAX_PER_RUN; "all" = every community, no cap."""
+    cs = community_state()
+    revisit = env_f("COMMUNITY_REVISIT_DAYS", 1) - 3 / 24
+    rows = []
+    for r in communities(0 if mode == "all" else 1800).values():
+        score, days = community_priority(r, cs)
+        if mode == "due" and days < revisit:
+            continue
+        rows.append((score, r))
+    rows.sort(key=lambda x: (-x[0], x[1]["key"].lower()))
+    if mode == "due":
+        rows = rows[:int(env_f("COMMUNITY_MAX_PER_RUN", 3))]
+    for _, r in rows:
+        last = (cs.get(r["key"], {}).get("last_visit") or "never")[:10]
+        print(f"{r['key']}\t{r['merged']}\t{r['merged_60d']}\t{sum(r['open'].values())}\t{r['stage']}\t{last}")
+
+
+PEOPLE_QUERY = """query($q:String!){search(query:$q,type:ISSUE,first:100){nodes{... on PullRequest{
+  url title state mergedAt mergedBy{login ... on User{name}}
+  reviews(first:40){nodes{author{login __typename ... on User{name}}}}
+  comments(first:40){nodes{author{login __typename ... on User{name}}}}}}}}"""
+
+
+def community_people(repos):
+    """Who merged, reviewed or commented on this account's PRs in these repos, most involved first."""
+    q = f"is:pr author:{GH_USER} sort:updated-desc " + " ".join(f"repo:{r}" for r in repos[:10])
+    try:
+        nodes = ghj("api", "graphql", "-f", f"query={PEOPLE_QUERY}", "-f", f"q={q}")["data"]["search"]["nodes"]
+    except (RuntimeError, KeyError, TypeError):
+        return "(couldn't read GitHub just now)"
+    ppl = {}
+
+    def add(actor, field, url):
+        login = (actor or {}).get("login")
+        if not login or login.lower() == GH_USER.lower() or is_bot(login, actor.get("__typename", "")):
+            return
+        p = ppl.setdefault(login, {"name": actor.get("name") or "", "merged": set(), "reviewed": set(),
+                                   "commented": set()})
+        p[field].add(url)
+
+    for n in nodes:
+        if not n:
+            continue
+        add(n.get("mergedBy"), "merged", n["url"])
+        for v in (n.get("reviews") or {}).get("nodes", []):
+            add(v.get("author"), "reviewed", n["url"])
+        for c in (n.get("comments") or {}).get("nodes", []):
+            add(c.get("author"), "commented", n["url"])
+    ranked = sorted(ppl.items(), key=lambda kv: -(3 * len(kv[1]["merged"]) + 2 * len(kv[1]["reviewed"])
+                                                  + len(kv[1]["commented"])))
+    lines = []
+    for login, p in ranked[:12]:
+        bits = [f"{label} {len(p[f])} of our PRs" for f, label in
+                (("merged", "merged"), ("reviewed", "reviewed"), ("commented", "commented on")) if p[f]]
+        lines.append(f"{login}{' (' + p['name'] + ')' if p['name'] else ''}: {', '.join(bits)}")
+    return "\n".join(lines) or "(nobody yet)"
+
+
+def cmd_community_context(key):
+    """Write the blocks the community prompt needs; print KEY=value / KEY=@file pairs for render."""
+    r = next((v for k, v in communities().items() if k.lower() == key.lower()), None)
+    if r is None:   # asked for by name but below the bar: treat it as tracked
+        r = {"key": key, "repos": Counter({key: 0}) if "/" in key else Counter(), "open": Counter(), "merged": 0,
+             "merged_60d": 0, "first": "", "last": "", "tracked": True, "stage": "newcomer", "prs": []}
+    key = r["key"]
+    cs = community_state()
+    st = cs.get(key, {})
+    folder = COMMUNITY_DIR / community_slug(key)
+    notes = folder / "notes"
+    notes.mkdir(parents=True, exist_ok=True)
+    tmp = ACC / "tmp" / "community"
+    tmp.mkdir(parents=True, exist_ok=True)
+    repos = sorted(r["repos"], key=lambda x: -r["repos"][x]) or [key]
+    if "/" not in key and len(repos) < 2:
+        try:   # an org we know one repo of: list its main repos so the profile covers the whole community
+            more = ghj("repo", "list", key, "--no-archived", "--source", "--limit", "8", "--json", "nameWithOwner")
+            repos += [m["nameWithOwner"] for m in more or [] if m["nameWithOwner"] not in repos]
+        except RuntimeError:
+            pass
+    ours = [x for x in repos if r["repos"].get(x) or r["open"].get(x)] or repos[:1]
+    repo_lines = [f"{x}: {r['repos'].get(x, 0)} merged, {r['open'].get(x, 0)} open" for x in ours[:12]]
+    others = [x for x in repos if x not in ours]
+    if others:
+        repo_lines.append("other repos of the org: " + ", ".join(others))
+    work = r.get("prs", [])
+    rule_notes = sorted({n for n in (rules_for(x)["note"] for x in repos) if n != "(none)"})
+    since = now() - timedelta(days=14)
+    past = [f"{s['at'][:10]}: {s['do']}" for s in st.get("suggestions", []) if parse(s["at"]) > since]
+    recent = sorted(notes.glob("*.md"))[-5:]
+    srcs = os.environ.get("COMMUNITY_SOURCES", "github web").split()
+    sources = ["github: gh, as " + GH_USER]
+    if "web" in srcs:
+        sources.append("web: WebFetch and WebSearch for project sites, forums, mailing lists, meeting notes")
+    if "slack" in srcs:
+        names = os.environ.get("COMMUNITY_SLACK_SERVERS", "").split()
+        sources.append("slack: one MCP server per Slack workspace, tool prefixes "
+                       + ", ".join(f"mcp__{s}__" for s in names) if names else "slack: no server configured")
+    if "discord" in srcs:
+        names = os.environ.get("COMMUNITY_DISCORD_SERVERS", "").split()
+        sources.append("discord: bot servers " + ", ".join(f"mcp__{s}__" for s in names)
+                       + " (only Discord servers the bot was added to)" if names else "discord: no server configured")
+    if "linkedin" in srcs and os.environ.get("COMMUNITY_LINKEDIN_SERVER"):
+        sources.append(f"linkedin: mcp__{os.environ['COMMUNITY_LINKEDIN_SERVER']}__ "
+                       f"(at most {os.environ.get('COMMUNITY_LINKEDIN_LOOKUPS', '3')} profile lookups)")
+    else:
+        sources.append("linkedin: off for this account, don't use it")
+    files = {
+        "REPOS": "\n".join(f"  {l}" for l in repo_lines) or "  (none)",
+        "OUR_WORK": "\n".join(f"  {l}" for l in work) or "  (none found)",
+        "PEOPLE_SEED": "\n".join(f"  {l}" for l in community_people(ours).splitlines()),
+        "PAST_SUGGESTIONS": "\n".join(f"  {l}" for l in past) or "  (none)",
+        "SOURCES": "\n".join(f"  - {l}" for l in sources),
+        "RECENT_NOTES": "\n".join(f"  {p}" for p in recent) or "  (none yet: first visit)",
+    }
+    st.update(repos=repos, stage_now=r["stage"])
+    cs[key] = st
+    save(COMMUNITY, cs)
+    for k, v in files.items():
+        (tmp / f"{k.lower()}.txt").write_text(v, encoding="utf-8")
+        print(f"{k}=@{tmp / (k.lower() + '.txt')}")
+    print(f"COMMUNITY={key}\nSTAGE={r['stage']}\nMERGED={r['merged']}\nMERGED_60D={r['merged_60d']}\n"
+          f"OPEN={sum(r['open'].values())}\nFIRST_MERGED={r['first'] or 'none yet'}\n"
+          f"LAST_VISIT={(st.get('last_visit') or 'never')[:16].replace('T', ' ')}\n"
+          f"STAGES={os.environ.get('COMMUNITY_STAGES', '3 6 10')}\n"
+          f"SOURCES_BEFORE={json.dumps(st.get('sources', {})) if st.get('sources') else '(first visit)'}\n"
+          f"RULE_NOTE={'; '.join(rule_notes) or '(none)'}\n"
+          f"PROFILE={folder / 'profile.md'}\nNOTES_FOLDER={notes}\n"
+          f"TODAY_NOTES={notes / (now().astimezone().strftime('%Y-%m-%d') + '.md')}\n"
+          f"TODAY={now().astimezone().strftime('%Y-%m-%d %H:%M %Z')}\n"
+          f"LINKEDIN_LOOKUPS={os.environ.get('COMMUNITY_LINKEDIN_LOOKUPS', '3')}")
+
+
+def cmd_community_tools(which):
+    """allow: tools a community run may use (comma-separated); deny: the senders, listed again to be sure."""
+    srcs = os.environ.get("COMMUNITY_SOURCES", "github web").split()
+    slack = os.environ.get("COMMUNITY_SLACK_SERVERS", "").split()
+    discord = os.environ.get("COMMUNITY_DISCORD_SERVERS", "").split()
+    li = os.environ.get("COMMUNITY_LINKEDIN_SERVER", "")
+    if which == "allow":
+        tools = ["Bash", "Read", "Write", "Edit", "Grep", "Glob", "ToolSearch", "TodoWrite"]
+        if "web" in srcs:
+            tools += ["WebFetch", "WebSearch"]
+        if "slack" in srcs:
+            tools += [f"mcp__{s}__{t}" for s in slack for t in SLACK_READ]
+        if "discord" in srcs:
+            tools += [f"mcp__{s}__{t}" for s in discord for t in DISCORD_READ]
+        if "linkedin" in srcs and li:
+            tools += [f"mcp__{li}__{t}" for t in LINKEDIN_READ]
+    else:
+        tools = ([f"mcp__{s}__{t}" for s in slack for t in SLACK_WRITE]
+                 + [f"mcp__{s}__{t}" for s in discord for t in DISCORD_WRITE]
+                 + ([f"mcp__{li}__{t}" for t in LINKEDIN_WRITE] if li else []))
+    print(",".join(tools))
+
+
+def cmd_record_community(result_file, key, run_brief):
+    """Store a community result: state, leads for new work, needs-you items, and the brief.
+    Prints the number of urgent needs-you items."""
+    res = load(result_file, {})
+    cs = community_state()
+    key = next((k for k in cs if k.lower() == key.lower()), key)
+    st = cs.setdefault(key, {})
+    at = iso(now())
+    st["last_visit"] = at
+    st["stage"] = st.pop("stage_now", st.get("stage", ""))
+    st["sources"] = res.get("sources") or st.get("sources", {})
+    st["summary"] = res.get("summary", "")
+    sugg = [s for s in res.get("suggestions") or [] if isinstance(s, dict) and s.get("do")]
+    st["suggestions"] = (st.get("suggestions", []) + [{"at": at, "do": s["do"]} for s in sugg])[-40:]
+    save(COMMUNITY, cs)
+
+    leads = [l for l in res.get("leads") or [] if isinstance(l, dict) and l.get("repo")]
+    if leads:
+        with open(ACTIONS, "a", encoding="utf-8") as f:
+            for l in leads:
+                f.write(json.dumps({"repo": l["repo"], "at": at, "type": "lead", "issue": l.get("url", ""),
+                                    "url": l.get("url", ""), "title": l.get("title", ""),
+                                    "note": f"(from the community job) {l.get('note', '')}".strip()},
+                                   ensure_ascii=False) + "\n")
+
+    # needs-you: skip items already listed; a criticism outside GitHub freezes every repo of the community.
+    have = NEEDS_YOU.read_text(encoding="utf-8") if NEEDS_YOU.is_file() else ""
+    items = []
+    for it in res.get("needs_user") or []:
+        if not isinstance(it, dict) or not it.get("what") or it["what"] in have:
+            continue
+        if it.get("freeze_repo") and not str(it.get("url", "")).startswith("https://github.com/"):
+            it = dict(it, freeze_repo=False)
+            with open(FROZEN, "a", encoding="utf-8") as fz:
+                for repo in st.get("repos", []):
+                    if "/" in repo:
+                        fz.write(f"{repo}  # frozen {at[:10]} by the community job: {it['what'][:120]}\n")
+        items.append(it)
+    urgent = add_needs_user(items, f"community {key}")
+
+    # The brief: one block per community, plain text.
+    head = f"{key}  ({GH_USER}, {st['stage'] or 'tracked'})"
+    L = [head]
+    if res.get("summary"):
+        L.append(f"  New: {res['summary']}")
+    for i, s in enumerate(sugg, 1):
+        L.append(f"  {i}. {s['do']}" + (f" ({s['effort']})" if s.get("effort") else ""))
+        if s.get("why"):
+            L.append(f"     Why: {s['why']}")
+        if s.get("where"):
+            L.append(f"     Where: {s['where']}")
+        if s.get("draft"):
+            d = str(s["draft"]).strip().splitlines()
+            L.append(f"     Draft: {d[0]}")
+            L += [f"            {x}" for x in d[1:]]
+    if not sugg:
+        L.append("  Nothing to do here today.")
+    if leads:
+        L.append(f"  Leads for new work: {len(leads)} ({', '.join(l.get('url') or l['repo'] for l in leads)})")
+    off = [f"{k} {v}" for k, v in (res.get("sources") or {}).items()
+           if k in ("slack", "discord", "linkedin") and v not in ("ok", "off", "not used")]
+    if off:
+        L.append(f"  Sources: {', '.join(off)}")
+    block = "\n".join(L) + "\n\n"
+    BRIEF_DIR.mkdir(parents=True, exist_ok=True)
+    day = now().astimezone().strftime("%Y-%m-%d")
+    path = BRIEF_DIR / f"{day}.md"
+    if not path.is_file():
+        path.write_text(f"Community brief, {now().astimezone().strftime('%d %b %Y')}. Suggestions only: the "
+                        "autopilot posts nothing in these communities, you do.\n\n", encoding="utf-8")
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(block)
+    (BRIEF_DIR / "latest.md").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    with open(run_brief, "a", encoding="utf-8") as f:
+        f.write(block)
+    print(urgent)
 
 
 def ram_gb():

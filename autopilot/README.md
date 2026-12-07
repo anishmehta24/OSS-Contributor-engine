@@ -2,7 +2,7 @@
 
 Scheduled open source work for your GitHub account, driven by [Claude Code](https://claude.com/claude-code) running headless on your own machine. Part of [OSS Contributor Engine](../README.md): the engine finds and investigates issues that fit you, the autopilot does the daily work on your machine.
 
-It runs the daily open source loop on a timer: answer review comments, fix conflicts and red CI, find a good issue and open a tested PR, follow up on PRs nobody has looked at, and send you a short digest. Hard caps keep the output from turning into a burst of PRs that maintainers read as spam.
+It runs the daily open source loop on a timer: answer review comments, fix conflicts and red CI, find a good issue and open a tested PR, follow up on PRs nobody has looked at, and send you a short digest. Once you have a few merged PRs in a project, it also keeps notes on that project's community and tells you how to get more involved there. Hard caps keep the output from turning into a burst of PRs that maintainers read as spam.
 
 It runs on Windows (Git Bash), macOS and Linux, for one account or several. Each account keeps its own token, git identity and rules.
 
@@ -37,6 +37,7 @@ From then on the jobs **push code and post comments as your account by themselve
 | comments | `3-handle-reviews.sh` | every 4 h | Open PRs with new human comments, bot reviews, merge conflicts or red CI. Also new comments on issues the account opened, and @mentions. One Claude call per item. |
 | new work | `2-contribute.sh` | 10:00 and 18:00 | Claim follow-ups first, then repos ranked by recent merges, `EXTRA_REPOS` and discovered repos. **At most 2 new PRs per rolling 24 h** (counted on GitHub, so PRs opened by hand count too), 1 per run, and a repo isn't visited again for 3 days, so a day's PRs land in different repos. Repos in `FOCUS_REPOS` go first and may be revisited after `FOCUS_COOLDOWN_DAYS` (0.75), with their own open-PR limit `MAX_OPEN_PRS_PER_FOCUS_REPO` (4); they still count against the daily caps. |
 | status | `4-status.sh` | 09:00 | The last 24 h only: PRs merged, opened and closed, who commented on your PRs, issues and @mentions and what they said, follow-ups it sent on PRs idle 10+ days (max 3), and new needs-you items. Written to `data/status/latest.md`, and emailed if `EMAIL_TO` is set. |
+| community | `5-community.sh` | 12:00 | For each project where the account has `COMMUNITY_MIN_MERGED` (3) merged PRs: where the community talks and meets, who the maintainers are and what they want help with, what happened since the last visit (GitHub, the web, and Slack, Discord or LinkedIn if connected), and 0-3 things for you to do next with drafts. Posts nothing. See [Communities](#communities). |
 | discovery | `1-discover.sh` | Sundays 01:00 | Searches for orgs and repos that fit the account (its languages, its interests, `DISCOVERY_CATEGORIES`), checks activity, outside merge rate, AI policy and license, and saves verdicts to `data/<account>/repos.json`. New work considers every "go" repo. |
 
 Every time and cap is a setting in `config.sh`. Copy the ones you want to change into `local/config.sh`, then run `./schedule.sh install` again if you changed a time.
@@ -49,7 +50,8 @@ flowchart LR
     J -->|one call per item| C["claude -p (headless)"]
     C -->|gh / git as that account| GH[(GitHub)]
     C -->|stream-json| L[data/logs/activity.log]
-    J --> D[data/: actions, needs-you, status]
+    C -.->|community job: read only| CH[(Slack / Discord / LinkedIn)]
+    J --> D[data/: actions, needs-you, status, community]
     D -->|09:00 digest| M[latest.md / email]
 ```
 
@@ -86,6 +88,28 @@ account_settings() {
 ```
 
 Each job sets `GH_TOKEN=$(gh auth token -u <login>)`, so `gh` and `git push` act as that account, and the shared `gh auth` login is never switched. Commits get the identity through `GIT_AUTHOR_*` / `GIT_COMMITTER_*`. To run extra jobs for one account only, use `EXTRA_JOBS`, for example `"contribute-extra|13:30|contribute --account login1"`.
+
+## Communities
+
+Merged PRs get you known in a project. What gets you further (bigger issues, a reviewer role, a mentorship slot, sometimes a job) happens in its chat, calls and roadmap discussions. The community job helps with that part. It doesn't do it for you.
+
+- **When.** A project becomes a community once the account has `COMMUNITY_MIN_MERGED` (3) merged PRs there; `COMMUNITY_REPOS` and `FOCUS_REPOS` are tracked from the start. One owner is one community (all of `philterd/*`), except big companies in `COMMUNITY_SPLIT_OWNERS`, where each repo stands alone (`apache/beam`).
+- **Stages**, from `COMMUNITY_STAGES` (`3 6 10`):
+  - known contributor: join the chat, introduce yourself, thank a reviewer, go to a community call;
+  - regular: ask for a bigger roadmap item, propose designs, review and reproduce other people's work;
+  - trusted: the contributor ladder, mentoring, talks, and asking about roles when a company is behind the project.
+- **What it keeps**, per community, in `data/<login>/community/<name>/`:
+  - `profile.md`: channels, meetings, the contributor ladder and programmes (GSoC, LFX), the 5-12 people who matter and how they've dealt with you, what maintainers want now, and what you've done there;
+  - `notes/<date>.md`: what happened since the last visit.
+- **What you get**: `data/community/latest.md`, the day's brief. Per community, 0-3 suggestions, each with why, where and a draft, emailed if `EMAIL_TO` is set (`COMMUNITY_EMAIL`).
+- **Leads.** A bug or roadmap item a maintainer asks for help with becomes a lead, and the new-work job looks there first. New-work runs also read the profile's "What maintainers want now".
+- **Posts nothing.** These runs get `--permission-mode dontAsk` and only the read tools of Slack, Discord and LinkedIn, so no message, reaction, join or connection request can go out. It reads public channels only, never DMs.
+- **More sources.** Connect Slack, Discord and LinkedIn to Claude Code with **[docs/connect-community-tools.md](docs/connect-community-tools.md)**. LinkedIn is opt-in per account (`COMMUNITY_SOURCES`), because every profile lookup shows on that person's profile as a visit from you.
+
+```bash
+./5-community.sh --list                       # communities, stage, last visit
+./5-community.sh --account <login> galaxy-io  # visit one now
+```
 
 ## Watching it live
 
@@ -140,6 +164,8 @@ How to read it:
 | `data/status/latest.md` | The latest daily digest. |
 | `data/<account>/actions.jsonl`, `reviews.jsonl` | One line per thing the jobs did (PRs, claims, replies, pings). |
 | `data/<account>/repos.json` | Discovered repos and their verdicts. Flip a verdict to change what new work considers. |
+| `data/community/latest.md` | Today's community brief: what to do next in each project, with drafts. |
+| `data/<account>/community/<name>/` | Each community's profile and daily notes. |
 | `data/logs/run.log`, `cron.log` | Script-level log and job start/exit codes. |
 
 `data/` is local state and is not committed.
@@ -154,6 +180,7 @@ touch data/PAUSE-<login>             # pause one account
 ./4-status.sh --no-ping --no-email   # digest without posting or emailing
 ./3-handle-reviews.sh --baseline 2   # skip the current backlog except human comments from the last 2 days
 ./run.sh discover                    # search for repos now
+./5-community.sh --list              # communities, their stage and last visit
 ./schedule.sh show                   # what is scheduled (also: install, remove, install --dry-run)
 ```
 
@@ -165,12 +192,13 @@ Scheduling:
 
 ```
 setup.sh        first-time setup: checks tools, writes local/, schedules
-1-discover.sh  2-contribute.sh  3-handle-reviews.sh  4-status.sh   the jobs
+1-discover.sh  2-contribute.sh  3-handle-reviews.sh  4-status.sh  5-community.sh   the jobs
 lib.sh          shared shell helpers: accounts, locks, run_claude (streams into activity.log), email
 helpers.py      GitHub queries, caps, queues, state, the activity-log formatter
 config.sh       every setting, with defaults (your values go in local/config.sh)
 repo-rules.txt  per-repo rules the scripts enforce
 prompts/        prompt templates per job, plus voice, notes and the default account rules
+docs/           connect-community-tools.md: Slack, Discord and LinkedIn for the community job
 schedule.sh     installs the jobs: Task Scheduler on Windows (schedule.ps1, hidden.vbs), crontab elsewhere
 run.sh          entry point the scheduler calls
 watch.sh, watch.cmd                follow the activity log
@@ -183,4 +211,5 @@ watch.sh, watch.cmd                follow the activity log
 - **`is already running`** / **`waiting for the work lock`**: another job holds the lock. A lock left by a run that was killed is taken over at once (`took over the ... lock`); an old-style lock with no `pid` file clears after 12 h, or remove `data/.lock-*`.
 - **`the same job is already waiting or running`**: a second copy of a job started while the first was still waiting or running (normal after the computer was off), so it stopped.
 - **`nothing to work on yet`**: the account has no merged PRs, `EXTRA_REPOS` or discovered repos. Run `./run.sh discover` or add repos to `EXTRA_REPOS`.
+- **`slack not connected`** (or discord, linkedin) in the community brief: that server isn't connected for Claude Code, or isn't signed in to this community's workspace. See [docs/connect-community-tools.md](docs/connect-community-tools.md).
 - **Pushes fail with an authentication error**: git can't log in to GitHub over https. Run `gh auth setup-git`.

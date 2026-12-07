@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # schedule.sh install|remove|show [--dry-run]: run the jobs on a timer, at the times set in config.sh
-# (REVIEW_EVERY_HOURS or REVIEW_TIMES, CONTRIBUTE_TIMES, STATUS_TIME, DISCOVER_AT, EXTRA_JOBS).
+# (REVIEW_EVERY_HOURS or REVIEW_TIMES, CONTRIBUTE_TIMES, STATUS_TIME, COMMUNITY_TIME, DISCOVER_AT, EXTRA_JOBS).
 #   Windows:       Task Scheduler, folder \oss-autopilot\ (through schedule.ps1 and hidden.vbs). Runs only while
 #                  you are logged in; a run missed while the laptop slept starts when it wakes.
 #   macOS, Linux:  your crontab, lines tagged "# oss-autopilot[<this folder>]". A run missed while the machine
@@ -42,6 +42,9 @@ jobs_list() {
     printf 'contribute-%s\tdaily %s\tcontribute\n' "$n" "$t"
   done
   if [[ -n "$STATUS_TIME" ]]; then check_time "$STATUS_TIME" STATUS_TIME; printf 'status\tdaily %s\tstatus\n' "$STATUS_TIME"; fi
+  if [[ -n "${COMMUNITY_TIME:-}" ]]; then
+    check_time "$COMMUNITY_TIME" COMMUNITY_TIME; printf 'community\tdaily %s\tcommunity\n' "$COMMUNITY_TIME"
+  fi
   if [[ -n "$DISCOVER_AT" ]]; then
     read -r day t <<< "$DISCOVER_AT"
     [[ "$day" =~ ^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$ ]] || die "DISCOVER_AT must look like 'Sun 01:00'"

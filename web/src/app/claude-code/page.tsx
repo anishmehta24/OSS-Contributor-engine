@@ -6,12 +6,13 @@ import {
   Mail,
   MessageSquareReply,
   TerminalSquare,
+  Users,
 } from "lucide-react";
 import { fapi } from "@/lib/api/server";
 import type { MatchesResponse, SkillProfile } from "@/lib/api/types";
 import { ModuleHead, PageHead, SectionHead } from "@/components/board";
 import { AutopilotSetup } from "@/components/claude-code/autopilot-setup";
-import { AUTOPILOT_DOCS } from "@/lib/autopilot";
+import { AUTOPILOT_DOCS, COMMUNITY_GUIDE } from "@/lib/autopilot";
 
 export const metadata: Metadata = { title: "Connect Claude Code" };
 
@@ -40,7 +41,19 @@ const JOBS = [
     title: "Finds new repos",
     body: "Searches for active projects that fit your languages and interests, and checks their AI policy and license.",
   },
+  {
+    icon: Users,
+    when: "daily, after 3 merged PRs",
+    title: "Grows your place in the community",
+    body: "Once you have 3 merged PRs in a project, it keeps notes on where the community talks, who the maintainers are and what they want help with. Then it suggests what you could do next, with a draft: an intro, a thank-you, asking for a bigger issue, the next step on the contributor ladder. It never messages anyone for you.",
+  },
 ];
+
+const SOURCES = [
+  ["Slack", "Reads public channels of the workspaces you connect: announcements, roadmap talk, help wanted, mentions of you."],
+  ["Discord", "Reads servers your bot was invited to. Without one, it uses public mirrors such as forums and Answer Overflow."],
+  ["LinkedIn", "Optional. Looks up the maintainers you work with, a few at a time. The views show on their profiles."],
+] as const;
 
 const RULES: [string, React.ReactNode][] = [
   [
@@ -101,8 +114,11 @@ export default async function ClaudeCodePage() {
       </PageHead>
 
       <section aria-label="What it does" className="grid gap-5 sm:grid-cols-2">
-        {JOBS.map(({ icon: Icon, when, title, body }) => (
-          <div key={title} className="module p-5">
+        {JOBS.map(({ icon: Icon, when, title, body }, i) => (
+          <div
+            key={title}
+            className={i === JOBS.length - 1 && JOBS.length % 2 ? "module p-5 sm:col-span-2" : "module p-5"}
+          >
             <ModuleHead>
               <Icon /> {when}
             </ModuleHead>
@@ -150,6 +166,35 @@ export default async function ClaudeCodePage() {
         // quiet repos; the autopilot's own weekly search checks activity first.
         preselected={[]}
       />
+
+      <SectionHead index="02" label="Connect your community tools" className="mt-14" />
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        Optional. The community job works from GitHub and public pages alone.
+        Connect these to Claude Code and it sees more. It only gets their read
+        tools, so it can&apos;t send, react or join anything.
+      </p>
+      <dl className="module mt-6 divide-y divide-border">
+        {SOURCES.map(([name, body]) => (
+          <div key={name} className="gap-6 px-5 py-4 sm:flex">
+            <dt className="font-mono text-xs uppercase text-muted-foreground sm:w-28 sm:shrink-0 sm:pt-0.5">
+              {name}
+            </dt>
+            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground sm:mt-0">{body}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Step-by-step setup for each one is in{" "}
+        <a
+          href={COMMUNITY_GUIDE}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-brand hover:underline"
+        >
+          the community tools guide
+        </a>
+        .
+      </p>
 
       <p className="mt-8 text-sm text-muted-foreground">
         Settings, caps, schedules, several accounts and troubleshooting are in{" "}

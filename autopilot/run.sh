@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run.sh <reviews|contribute|status|discover> [args]: entry point for Task Scheduler and cron.
+# run.sh <reviews|contribute|status|discover|community> [args]: entry point for Task Scheduler and cron.
 # Appends everything to data/logs/cron.log.
 cd "$(dirname "$0")" || exit 1
 # cron starts jobs with a bare PATH; schedule.sh saves the real one here (macOS and Linux only).
@@ -10,7 +10,8 @@ case "$job" in
   contribute) script=2-contribute.sh ;;
   status) script=4-status.sh ;;
   discover) script=1-discover.sh ;;
-  *) mkdir -p data/logs; echo "=== $(date '+%F %T') unknown job '$job' (usage: run.sh reviews|contribute|status|discover)" >> data/logs/cron.log; exit 2 ;;
+  community) script=5-community.sh ;;
+  *) mkdir -p data/logs; echo "=== $(date '+%F %T') unknown job '$job' (usage: run.sh reviews|contribute|status|discover|community)" >> data/logs/cron.log; exit 2 ;;
 esac
 mkdir -p data/logs
 {

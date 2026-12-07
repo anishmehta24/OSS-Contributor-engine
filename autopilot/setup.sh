@@ -180,4 +180,6 @@ Done. The jobs push code and post comments as $LOGIN by themselves, at most $PRS
   ./watch.sh                         follow what it does, live
   touch data/PAUSE                   pause everything (rm data/PAUSE to resume)
 Daily digest: data/status/latest.md${EMAIL_TO_IN:+ (also emailed to $EMAIL_TO_IN)}
+Community brief, once you have 3 merged PRs in a project: data/community/latest.md
+  Optional: connect Slack, Discord or LinkedIn so it sees more (docs/connect-community-tools.md)
 EOF

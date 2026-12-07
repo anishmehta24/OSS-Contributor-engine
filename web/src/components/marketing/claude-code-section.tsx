@@ -25,6 +25,11 @@ const JOBS = [
     title: "Finds new repos",
     body: "Searches for active projects that fit your languages and interests, and checks their outside merge rate, AI policy and license.",
   },
+  {
+    when: "Daily at 12:00",
+    title: "Helps you grow in each community",
+    body: "After 3 merged PRs in a project, it keeps notes on its channels, maintainers and what they want help with, from GitHub, the web, and Slack, Discord or LinkedIn if you connect them. Then it suggests your next step, with a draft you send yourself.",
+  },
 ];
 
 const STEPS = [
@@ -51,11 +56,7 @@ const GUARDRAILS: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: "Follows each repo's AI policy",
-    body: "Projects that rule out agents are skipped, or kept to drafts that you post in your own words.",
-  },
-  {
-    title: "Freezes on pushback",
-    body: "A comment asking whether you're a bot stops all work in that repo until you unfreeze it.",
+    body: "Projects that rule out agents are skipped or kept to drafts, and a comment asking whether you're a bot stops all work in that repo until you unfreeze it.",
   },
   {
     title: "Pause any time",
@@ -64,6 +65,10 @@ const GUARDRAILS: { title: string; body: React.ReactNode }[] = [
   {
     title: "Budget per call",
     body: "Each Claude call has a spending cap, and usage limits are waited out instead of retried in a loop.",
+  },
+  {
+    title: "Never speaks for you in chat",
+    body: "The community job only gets read tools for Slack, Discord and LinkedIn. Intros, thank-yous and connection requests come to you as drafts.",
   },
   {
     title: "Everything in one live log",
@@ -81,7 +86,7 @@ export function ClaudeCodeTerminal() {
           <span className="text-brand">$</span> ./setup.sh --login octocat --prs-per-day 2
         </p>
         <p>  ok  git, Python 3.12, gh (octocat), Claude Code</p>
-        <p>  wrote local/config.sh, scheduled 5 jobs</p>
+        <p>  wrote local/config.sh, scheduled 6 jobs</p>
         <p className="pt-2 text-panel-foreground">
           <span className="text-brand">$</span> ./watch.sh
         </p>
@@ -89,6 +94,7 @@ export function ClaudeCodeTerminal() {
         <p>[08:04] <span className="text-panel-foreground">GITHUB&gt;</span> git push, gh pr comment 238</p>
         <p>[09:00] status: digest written, 2 merged</p>
         <p>[10:12] contribute: tests pass, opened widgets#241</p>
+        <p>[12:06] community: brief for 3 projects, 2 things to do</p>
       </div>
     </Panel>
   );

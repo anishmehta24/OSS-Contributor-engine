@@ -54,11 +54,33 @@ STALE_DAYS=10                # open PR with no human activity for this long gets
 PING_COOLDOWN_DAYS=10
 MAX_PINGS_PER_RUN=3          # per account, at most one per repo
 
+# ---- communities (5-community.sh) ----
+# Once the account has COMMUNITY_MIN_MERGED merged PRs in a project, that project's community gets a profile
+# (channels, maintainers, how they work), daily notes, and a short brief of what YOU could do next, with drafts.
+# This job posts nothing anywhere: it reads, takes notes and suggests. See docs/connect-community-tools.md.
+COMMUNITY_MIN_MERGED=3
+COMMUNITY_STAGES="3 6 10"    # merged PRs that start the stages: known contributor, regular, trusted
+COMMUNITY_REPOS=""           # tracked even below COMMUNITY_MIN_MERGED (FOCUS_REPOS are always tracked too)
+# Repos of these owners each form their own community; any other owner is one community for all its repos.
+COMMUNITY_SPLIT_OWNERS="microsoft google googleapis apache aws awslabs aws-powertools amazon NVIDIA NVIDIA-NeMo huggingface meta facebook facebookresearch pytorch ibm IBM databricks Azure salesforce intel"
+COMMUNITY_MAX_PER_RUN=3      # communities visited per run (one Claude call each), per account
+COMMUNITY_REVISIT_DAYS=1     # don't revisit a community sooner than this (focus repos first, then the oldest visit)
+# Where it may read: github (always), web (project sites, forums, mailing lists, meeting notes),
+# slack and discord (when those MCP servers are connected), linkedin (opt in: views show on people's profiles).
+COMMUNITY_SOURCES="github web slack discord"
+COMMUNITY_SLACK_SERVERS="plugin_slack_slack"   # Claude Code MCP server names, one per Slack workspace
+COMMUNITY_DISCORD_SERVERS="discord-mcp"
+COMMUNITY_LINKEDIN_SERVER="linkedin"
+COMMUNITY_LINKEDIN_LOOKUPS=3 # LinkedIn profile lookups per Claude call, at most
+COMMUNITY_MODEL=""           # empty = MODEL
+COMMUNITY_EMAIL=1            # email the day's brief to EMAIL_TO (if set)
+
 # ---- schedule (./schedule.sh install) ----
 REVIEW_EVERY_HOURS=4                 # comments pass every N hours
 REVIEW_TIMES=""                      # or at these daily times instead, e.g. "10:00 14:00 18:00 22:00"
 CONTRIBUTE_TIMES="10:00 18:00"       # new work, daily at these times
 STATUS_TIME="09:00"                  # daily digest and follow-ups
+COMMUNITY_TIME="12:00"               # daily community notes and brief; empty = never
 DISCOVER_AT="Sun 01:00"              # weekly search for new repos; empty = never
 # More jobs, one per line: "name|HH:MM|job and arguments" (daily) or "name|Day HH:MM|job and arguments" (weekly),
 # e.g. "contribute-extra|13:30|contribute --account octocat" or "discover-extra|Wed 01:00|discover --force"
@@ -80,7 +102,8 @@ DISCOVERY_CATEGORIES=(
 )
 
 # With several accounts, define account_settings in local/config.sh with one case per login that sets
-# GIT_NAME, GIT_EMAIL, LICENSES, EXTRA_REPOS, FOCUS_REPOS, DISCOVERY_CATEGORIES and any cap that differs (see README).
+# GIT_NAME, GIT_EMAIL, LICENSES, EXTRA_REPOS, FOCUS_REPOS, COMMUNITY_SOURCES, DISCOVERY_CATEGORIES and any cap
+# that differs (see README).
 account_settings() { return 0; }
 
 [[ -f "$ROOT/local/config.sh" ]] && source "$ROOT/local/config.sh"

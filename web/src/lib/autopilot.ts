@@ -10,6 +10,7 @@
 import { REPO_URL } from "@/lib/site";
 
 export const AUTOPILOT_DOCS = `${REPO_URL}/tree/main/autopilot#readme`;
+export const COMMUNITY_GUIDE = `${REPO_URL}/blob/main/autopilot/docs/connect-community-tools.md`;
 
 export type Os = "windows" | "macos" | "linux";
 
@@ -106,6 +107,7 @@ export function claudeCodePrompt(o: AutopilotOptions, os: Os): string {
     `2. In ~/OSS-Contributor-engine/autopilot run: ./setup.sh ${setupArgs(o, ["--yes", "--no-discover"])}`,
     "3. If setup.sh reports a missing tool, install it and run step 2 again. If it needs me (gh auth login, or a name and email for commits), stop and tell me exactly what to run or answer.",
     `4. When it finishes, start ./1-discover.sh${discoverAccount} in the background (it takes 5 to 15 minutes), then show me ./schedule.sh show and ./2-contribute.sh --list.`,
+    "5. Ask me whether I want to connect Slack, Discord or LinkedIn for the community job. If I do, follow autopilot/docs/connect-community-tools.md with me; the sign-ins are mine to do.",
   ];
   if (os === "windows") lines.push("", "This is Windows: run these in Git Bash.");
   if (os === "macos") lines.push("", "This is macOS: the scripts need bash 4.4+ from Homebrew (brew install bash).");

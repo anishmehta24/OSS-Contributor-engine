@@ -14,7 +14,7 @@ What we know:
 
 Steps:
 
-1. Check your notes for {{REPO}}: unfiled leads, things already tried, maintainers, build tricks, anything that says to stay away.
+1. Check your notes for {{REPO}}: unfiled leads, things already tried, maintainers, build tricks, anything that says to stay away. Also read the community profile, if there is one: {{COMMUNITY_PROFILE}}. Its "What maintainers want now" section is where to look first for weighted work.
 2. Read CONTRIBUTING, the AI policy, AGENTS.md, the PR template and the last ~20 merged PRs from outside contributors (title format, changelog fragments, test layout, sign-off). If the repo now bans agent PRs, or your notes say not to open new work here, stop and record a "skip".
 3. Pick the work. The goal is one important bug, not a quick fix: a few weighty PRs beat many small ones. Best first:
    a. a high-priority open bug: labelled with the repo's priority or severity labels (priority/high, P0, P1, critical, blocker, regression, security, data loss, crash; see `gh label list -R {{REPO}}`), confirmed or triaged by a maintainer, or hit by several users (reactions, duplicates, "same here" comments). Start from `gh issue list -R {{REPO}} --state open --label bug --search "no:assignee sort:reactions-+1-desc"` and the open issues under those labels or the current milestone;
