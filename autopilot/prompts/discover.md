@@ -16,7 +16,7 @@ Use `gh` (it is authenticated as {{GH_USER}}) and web search. Aim for {{TARGET}}
 For each candidate, check with real data, not reputation:
 - Activity: commits and merged PRs in the last 30 days.
 - Outside contributor friendliness: of PRs from non-members merged or closed in the last 90 days, how many were merged; how long until the first maintainer review (rough median). `gh pr list -R owner/repo --state merged --limit 100 --json author,authorAssociation,createdAt,mergedAt` and similar.
-- Open issues labelled "good first issue", "help wanted" or "bug" that are unassigned and have no linked PR (if the account rules limit the domain, only issues in that domain).
+- Open, unassigned bugs with no linked PR, weighted toward important ones: priority or severity labels (high, P0/P1, critical, regression, security, data loss, crash), maintainer-confirmed, or many reactions. A repo whose open bugs are all cosmetic or "good first issue" scores lower (if the account rules limit the domain, only issues in that domain).
 - Whether issues must be assigned before a PR ("comment to get assigned", `/assign`, `take` bots).
 - AI policy: search CONTRIBUTING.md, AI_POLICY.md, AGENTS.md, .github/, docs for "AI", "LLM", "Copilot", "agent", "generated". Classify as "banned", "disclosure_required", or "none_found".
 - License (`gh api repos/OWNER/REPO --jq .license.spdx_id`, and the LICENSE file if that says NOASSERTION).
